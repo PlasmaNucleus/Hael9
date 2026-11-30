@@ -1,0 +1,38 @@
+package dev.clientnicks;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.clientnicks.AddonEvents;
+import dev.clientnicks.Hael9ChatEvents;
+import dev.clientnicks.NickManager;
+import dev.clientnicks.VisualsScreen;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+
+public final class ClientNicksMod
+implements ClientModInitializer {
+    public static final String MOD_ID = "clientnicks";
+    private static volatile boolean openRequested;
+
+    public void onInitializeClient() {
+        NickManager.load();
+        ClientCommandRegistrationCallback.EVENT.register((commandDispatcher, commandBuildContext) -> {
+            for (String string : new String[]{"hael9", "displayname"}) {
+                commandDispatcher.register((LiteralArgumentBuilder)ClientCommands.literal((String)string).executes(commandContext -> {
+                    openRequested = true;
+                    return 1;
+                }));
+            }
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+            if (openRequested) {
+                openRequested = false;
+                minecraft.gui.setScreen(new VisualsScreen());
+            }
+        });
+        Hael9ChatEvents.install();
+        AddonEvents.install();
+    }
+}
+

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "hael9",
+  "version": "1.5.4",
+  "name": "hael9",
+  "description": "Client-only display-name, SkyBlock UI, renderer, HUD, keyboard and convenience settings for Fabric Minecraft 26.3. Use /hael9.",
+  "authors": [
+    "hael9"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.clientnicks.ClientNicksMod"
+    ]
+  },
+  "mixins": [
+    "clientnicks.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~26.3",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "accessWidener": "hael9.classtweaker"
+}
