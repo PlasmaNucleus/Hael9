@@ -1,0 +1,1 @@
+Last Breath timer HUD rendering routine adapted from ZiynoAddons 1.4, CC0-1.0.
