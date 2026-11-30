@@ -7,7 +7,7 @@
   "authors": [
     "hael9"
   ],
-  "license": "MIT",
+  "license": "CC0-1.0",
   "environment": "client",
   "entrypoints": {
     "client": [
