@@ -1,0 +1,38 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+group = 'dev.clientnicks'
+def metadata = new groovy.json.JsonSlurper().parse(file('src/main/resources/fabric.mod.json'))
+version = metadata.version
+
+loom {
+    accessWidenerPath = file('src/main/resources/hael9.classtweaker')
+}
+
+// The released Blade helper has optional Blade and Practical HUD signatures.
+sourceSets {
+    optionalApi { java.srcDir 'src/compileOnly/java' }
+    main { compileClasspath += sourceSets.optionalApi.output }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+jar {
+    archiveFileName = "hael9-${project.version}-${minecraft_version}.jar"
+    from('LICENSE')
+    from('licenses') { into 'licenses' }
+}
