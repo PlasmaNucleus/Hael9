@@ -8,3 +8,6 @@ run/
 .project
 .settings/
 .DS_Store
+
+# Built mod jars belong on GitHub Releases, not in git
+/*.jar
