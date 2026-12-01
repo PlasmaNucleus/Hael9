@@ -114,7 +114,7 @@ extends Screen {
                         break;
                     }
                     case 3: {
-                        Minecraft.getInstance().gui.setScreen(new VisualsScreen(this.group.equals("commandKeybinds") || this.group.equals("wardrobeKeybinds") || this.group.equals("loadoutKeybinds") ? 1 : 0));
+                        Minecraft.getInstance().gui.setScreen(new VisualsScreen());
                         break;
                     }
                     default: {
