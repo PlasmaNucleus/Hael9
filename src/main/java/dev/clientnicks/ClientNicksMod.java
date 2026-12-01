@@ -1,8 +1,6 @@
 package dev.clientnicks;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import dev.clientnicks.AddonEvents;
-import dev.clientnicks.Hael9ChatEvents;
 import dev.clientnicks.NickManager;
 import dev.clientnicks.VisualsScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -31,8 +29,7 @@ implements ClientModInitializer {
                 minecraft.gui.setScreen(new VisualsScreen());
             }
         });
-        Hael9ChatEvents.install();
-        AddonEvents.install();
+        Hael9Events.install();
     }
 }
 

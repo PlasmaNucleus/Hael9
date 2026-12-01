@@ -1,10 +1,12 @@
 package dev.clientnicks;
 
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.world.phys.AABB;
+
 import dev.clientnicks.AddonOptions;
 import dev.clientnicks.MageInputGate;
 import dev.clientnicks.VisualSettings;
 import java.awt.Color;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -181,16 +183,12 @@ public final class MageBeamTracks {
         beams.clear();
     }
 
-    public static synchronized void render(Object object) {
+    public static synchronized void render(LevelRenderContext object) {
         block5: {
             if (!VisualSettings.get("mageBeam") || object == null) {
                 return;
             }
             try {
-                Class<?> clazz = Class.forName("net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext");
-                Class<?> clazz2 = Class.forName("net.minecraft.world.phys.AABB");
-                Method method = Class.forName("dev.clientnicks.StandaloneBoxes").getMethod("drawFilledBox", clazz, clazz2, float[].class, Boolean.TYPE);
-                Constructor<?> constructor = clazz2.getConstructor(Double.TYPE, Double.TYPE, Double.TYPE, Double.TYPE, Double.TYPE, Double.TYPE);
                 int n = MageBeamTracks.beamColor();
                 int n2 = MageBeamTracks.duration();
                 double d = (double)AddonOptions.num("beamWidth", 3, 1, 30) * 0.012;
@@ -208,7 +206,7 @@ public final class MageBeamTracks {
                         double d4 = point2.x + (point.x - point2.x) * d3;
                         double d5 = point2.y + (point.y - point2.y) * d3;
                         double d6 = point2.z + (point.z - point2.z) * d3;
-                        method.invoke(null, object, constructor.newInstance(d4 - d, d5 - d, d6 - d, d4 + d, d5 + d, d6 + d), fArray, true);
+                        StandaloneBoxes.drawFilledBox(object, new AABB(d4 - d, d5 - d, d6 - d, d4 + d, d5 + d, d6 + d), fArray, true);
                     }
                 }
             }

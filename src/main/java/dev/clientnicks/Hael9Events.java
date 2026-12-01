@@ -1,0 +1,38 @@
+package dev.clientnicks;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.resources.Identifier;
+
+/** Registers every Fabric event listener the mod uses. Called once from {@link ClientNicksMod}. */
+public final class Hael9Events {
+    private static boolean installed;
+
+    private Hael9Events() {
+    }
+
+    public static synchronized void install() {
+        if (installed) {
+            return;
+        }
+        installed = true;
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+            WorldChangeWatcher.tick();
+            DungeonMapRooms.tick();
+            RoomNotice.tick();
+            InventorySearch.tick();
+            MageBeamTracks.tick();
+            LocalTime.apply();
+        });
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> LbTimer.onChat(message));
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> LbTimer.onChat(message));
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+            StarMobWorld.render(context);
+            MageBeamTracks.render(context);
+        });
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("hael9", "lb_timer"),
+                (graphics, deltaTracker) -> LbTimer.draw(graphics));
+    }
+}
