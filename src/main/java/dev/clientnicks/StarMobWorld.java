@@ -1,5 +1,8 @@
 package dev.clientnicks;
 
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.world.phys.AABB;
+
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -161,11 +164,7 @@ public final class StarMobWorld {
             return frustum==null||Boolean.TRUE.equals(method(frustum.getClass(),"isVisible",box.getClass()).invoke(frustum,box));
         }catch(ReflectiveOperationException e){return true;}
     }
-    public static void render(Object context) {
-        if(context==null)return;
-        renderBoxes(context);
-    }
-    private static void renderBoxes(Object context) {
+    public static void render(LevelRenderContext context) {
         if(!VisualSettings.get("starMobHighlight")||opacity()==0||!dungeon())return;
         try {
             Object mc=client(),level=field(mc,"level"),player=field(mc,"player");
@@ -173,13 +172,11 @@ public final class StarMobWorld {
             Object camera=field(call(context,"levelState"),"cameraRenderState");
             int rgb=StarMobRules.color();
             float[] rgba={(rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f,(float)opacity()};
-            Class<?> boxType=Class.forName("net.minecraft.world.phys.AABB");
-            Method draw=method(Class.forName("dev.clientnicks.StandaloneBoxes"),"drawFilledBox",Class.forName("net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext"),boxType,float[].class,boolean.class);
             for(Tracked mob:collect(level,player)) {
                 if(!enabled(mob)||!valid(mob.entity(),player))continue;
-                Object box=call(mob.entity(),"getBoundingBox");box=method(boxType,"inflate",double.class).invoke(box,0.04d);
+                AABB box=((AABB)call(mob.entity(),"getBoundingBox")).inflate(0.04d);
                 if(!visible(camera,box))continue;
-                draw.invoke(null,context,box,rgba,true);
+                StandaloneBoxes.drawFilledBox(context,box,rgba,true);
             }
         }catch(ReflectiveOperationException e){warn(e);}
     }
