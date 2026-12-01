@@ -7,6 +7,7 @@ import dev.clientnicks.LbTickInput;
 import dev.clientnicks.LbTimer;
 import dev.clientnicks.LevelSettings;
 import dev.clientnicks.NickManager;
+import dev.clientnicks.Hael9Keys;
 import dev.clientnicks.SlotBinding;
 import dev.clientnicks.VisualSettings;
 import dev.clientnicks.menu.MenuOption.Button;
@@ -177,7 +178,7 @@ public final class FeatureRegistry {
                 MenuFeature.of("slotBinding", "Slot Binding",
                         "Link inventory, hotbar or armor slots. Shift-click a linked slot to swap.",
                         new Button(() -> "Binding Key: " + SlotBinding.keyLabel(),
-                                "Click, then press a keyboard key or mouse button. Escape cancels.",
+                                "Click, then press a keyboard key or mouse button. Escape cancels. Also under Options > Controls.",
                                 SlotBinding::beginCapture),
                         extended("slotShowBound", "Show Bound Slots", "Show links and borders for bound inventory slots."),
                         extended("slotHoverOnly", "Hover Only", "Show a pair when hovering either linked slot."),
@@ -238,8 +239,8 @@ public final class FeatureRegistry {
                         "Use a borderless window instead of exclusive fullscreen (turns off Minecraft's Exclusive Fullscreen video option)."),
                 MenuFeature.of("autoCopyScreenshot", "Auto Copy Screenshot", "Copy captured screenshots to the system clipboard."),
                 MenuFeature.of("peekChat", "Peek Chat", "Allow temporarily viewing expanded chat using a configurable key.",
-                        new Button(() -> "Peek Key: " + (screen.capturingPeekKey() ? "Press a key..." : VisualSettings.peekKeyLabel()),
-                                "Click and press your preferred hold-to-peek key.", screen::capturePeekKey)),
+                        new Button(() -> "Peek Key: " + (screen.capturingPeekKey() ? "Press a key..." : Hael9Keys.label(Hael9Keys.PEEK_CHAT)),
+                                "Click and press your preferred hold-to-peek key. Also under Options > Controls.", screen::capturePeekKey)),
                 MenuFeature.of("hideFrontView", "Hide Front View",
                         "Cycle between first person and rear third person, skipping front view."),
                 MenuFeature.of("leatherHexTooltip", "Leather Hex Tooltip", "Append a #RRGGBB dye code to dyed leather-armour lore."),

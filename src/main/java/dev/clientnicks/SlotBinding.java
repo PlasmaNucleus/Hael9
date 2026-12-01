@@ -6,7 +6,8 @@ import java.util.*;
 public final class SlotBinding {
     private static final Map<Integer,Integer> PAIRS=new TreeMap<>();
     private static boolean loaded,capturing;
-    private static int bindingKey=21; // Physical R (SDL scancode), same default as Noamm.
+    /** Key from before it became a vanilla key mapping (negative for a mouse button); see {@link Hael9Keys#migrateLegacy()}. */
+    private static Integer legacyKey;
     private static Integer pending;
     private static Object owner;
     private static String notice="";
@@ -14,8 +15,7 @@ public final class SlotBinding {
     private SlotBinding(){}
     private static synchronized void load(){
         if(loaded)return;loaded=true;Properties p=Hael9Config.section(Hael9Config.SLOTS);
-        try{bindingKey=Integer.parseInt(p.getProperty("bindingKey","21"));}catch(NumberFormatException ignored){}
-        if(bindingKey==0)bindingKey=21;
+        try{String old=p.getProperty("bindingKey");legacyKey=old==null||old.equals("0")?null:Integer.valueOf(old);}catch(NumberFormatException ignored){}
         for(String key:new TreeSet<>(p.stringPropertyNames()))if(key.startsWith("slot."))try{
             int a=Integer.parseInt(key.substring(5)),b=Integer.parseInt(p.getProperty(key));
             if(validIndex(a)&&validIndex(b)&&a!=b){
@@ -30,24 +30,26 @@ public final class SlotBinding {
         }catch(NumberFormatException ignored){}
     }
     private static synchronized void save(){
-        Properties p=new Properties();p.setProperty("bindingKey",String.valueOf(bindingKey));p.setProperty("formatVersion","2");
+        Properties p=new Properties();if(legacyKey!=null)p.setProperty("bindingKey",String.valueOf(legacyKey));p.setProperty("formatVersion","2");
         for(var e:PAIRS.entrySet())p.setProperty("slot."+e.getKey(),""+e.getValue());
         Hael9Config.saveSection(Hael9Config.SLOTS,p);
     }
     static boolean validIndex(int index){return index>=5&&index<=44;}
-    public static String keyLabel(){load();return capturing?"Press a key...":bindingKey<0?"Mouse "+(-bindingKey):PeekKeyNames.label(bindingKey);}
+    /** Returns the old saved binding key, if any, and removes it from the settings file. */
+    public static synchronized Integer takeLegacyKey(){load();Integer key=legacyKey;if(key!=null){legacyKey=null;save();}return key;}
+    public static String keyLabel(){return capturing?"Press a key...":Hael9Keys.label(Hael9Keys.SLOT_LINK);}
     public static void beginCapture(){load();capturing=true;LbTickInput.cancel();}
     public static void cancelCapture(){capturing=false;}
     public static boolean captureKey(Object event){
         if(!capturing)return false;
         try{int logical=((Number)Reflect.call(event,"shortcutKey")).intValue();
-            if(!UiTextInput.escape(logical)){int key=((Number)Reflect.call(event,"key")).intValue();if(key>0){bindingKey=key;save();}}
+            if(!UiTextInput.escape(logical)){int key=((Number)Reflect.call(event,"key")).intValue();if(key>0)Hael9Keys.bindKey(Hael9Keys.SLOT_LINK,key);}
         }catch(ReflectiveOperationException e){status("Key could not be read");}
         capturing=false;return true;
     }
     public static boolean captureMouse(Object event){
         if(!capturing)return false;
-        try{int button=((Number)Reflect.call(event,"button")).intValue();if(button>0){bindingKey=-button;save();}}
+        try{int button=((Number)Reflect.call(event,"button")).intValue();if(button>0)Hael9Keys.bindMouse(Hael9Keys.SLOT_LINK,button);}
         catch(ReflectiveOperationException ignored){}capturing=false;return true;
     }
     private static boolean active(Object screen){return VisualSettings.get("slotBinding")&&Reflect.type(screen,"InventoryScreen");}
@@ -62,7 +64,7 @@ public final class SlotBinding {
         try{
             int logical=((Number)Reflect.call(event,"shortcutKey")).intValue();
             if(pending!=null&&UiTextInput.escape(logical)){pending=null;return true;}
-            if(((Number)Reflect.call(event,"key")).intValue()!=bindingKey)return false;
+            if(!Hael9Keys.SLOT_LINK.matches((net.minecraft.client.input.KeyEvent)event))return false;
             Object slot=hovered(screen);if(slot==null||!validIndex(Reflect.number(slot,"index")))return false;
             select(Reflect.number(slot,"index"));return true;
         }catch(ReflectiveOperationException e){status("Slot binding could not read this slot");return false;}
@@ -70,7 +72,7 @@ public final class SlotBinding {
     public static boolean mouse(Object screen,Object event){
         if(!active(screen)||typing(screen))return false;load();attach(screen);
         try{
-            if(-((Number)Reflect.call(event,"button")).intValue()!=bindingKey)return false;
+            if(!Hael9Keys.SLOT_LINK.matchesMouse((net.minecraft.client.input.MouseButtonEvent)event))return false;
             Object slot=hovered(screen);if(slot==null||!validIndex(Reflect.number(slot,"index")))return false;
             select(Reflect.number(slot,"index"));return true;
         }catch(ReflectiveOperationException e){return false;}

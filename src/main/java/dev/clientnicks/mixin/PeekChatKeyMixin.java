@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PeekChatKeyMixin {
     @Inject(method={"keyPress"}, at=@At(value="HEAD"), require=0)
     private void hael9$peekKey(long l, int n, KeyEvent keyEvent, CallbackInfo callbackInfo) {
-        ChatPeekState.onKey(keyEvent.key(), n);
+        ChatPeekState.onKey(keyEvent, n);
     }
 }
 

@@ -1,6 +1,6 @@
 package dev.clientnicks;
 
-import dev.clientnicks.VisualSettings;
+import net.minecraft.client.input.KeyEvent;
 
 public final class ChatPeekState {
     private static volatile boolean held;
@@ -12,9 +12,9 @@ public final class ChatPeekState {
         return held && VisualSettings.get("peekChat");
     }
 
-    public static void onKey(int n, int n2) {
-        if (n == VisualSettings.peekKey()) {
-            held = n2 != 0;
+    public static void onKey(KeyEvent event, int action) {
+        if (Hael9Keys.PEEK_CHAT.matches(event)) {
+            held = action != 0;
         }
     }
 }

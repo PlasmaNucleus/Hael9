@@ -442,7 +442,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         }
         if (capturingPeek) {
             if (event.key() > 0) {
-                VisualSettings.setPeekKey(event.key());
+                Hael9Keys.bindKey(Hael9Keys.PEEK_CHAT, event.key());
                 capturingPeek = false;
             }
             return true;
