@@ -40,3 +40,26 @@ jar {
     from('LICENSE')
     from('licenses') { into 'licenses' }
 }
+
+// TEMPORARY API probe, removed before merge.
+tasks.register('apiProbe') {
+    doLast {
+        def javap = new File(System.getProperty('java.home'), 'bin/javap').absolutePath
+        def wanted = ~/(KeyBindingHelper|KeyMappingHelper|net\/minecraft\/client\/KeyMapping(\$Category)?|net\/minecraft\/client\/gui\/screens\/PauseScreen|net\/minecraft\/client\/gui\/screens\/ConfirmScreen)\.class$/
+        configurations.compileClasspath.files.each { f ->
+            if (!f.name.endsWith('.jar')) return
+            new java.util.zip.ZipFile(f).withCloseable { zip ->
+                zip.entries().each { e ->
+                    if (e.name ==~ ".*" && e.name =~ wanted) {
+                        def cls = e.name.replace('/', '.').replaceAll(/\.class$/, '')
+                        def proc = new ProcessBuilder(javap, '-cp', f.absolutePath, cls).redirectErrorStream(true).start()
+                        def out = proc.inputStream.text
+                        proc.waitFor()
+                        out.readLines().each { line -> println "::notice title=${cls}::${f.name} ${line.trim()}" }
+                    }
+                }
+            }
+        }
+    }
+}
+build.finalizedBy apiProbe
