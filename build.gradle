@@ -54,16 +54,14 @@ tasks.register('probeApi') {
             }
         }
         println "::notice title=probe-classes::" + names.join(' ')
-        def targets = ['net.minecraft.client.Options', 'net.minecraft.world.entity.player.Inventory', 'net.minecraft.world.item.ItemStack', 'net.minecraft.world.item.Items']
+        def targets = ['com.mojang.blaze3d.platform.Window', 'net.minecraft.world.item.MapItem', 'net.minecraft.world.level.saveddata.maps.MapItemSavedData', 'net.minecraft.client.multiplayer.ClientPacketListener']
         targets.each { t ->
             def javap = new File(System.getProperty('java.home'), 'bin/javap').path
             def proc = new ProcessBuilder(javap, '-public', '-cp', cp.join(File.pathSeparator), t).redirectErrorStream(true).start()
             def out = proc.inputStream.text
             proc.waitFor()
             def text = out.toString().readLines().findAll { it.contains('(') || it.contains('class') || it.contains(';') }
-            if (t.endsWith('Options')) text = text.findAll { it =~ /(?i)fullscreen|class/ }
-            if (t.endsWith('Items')) text = text.findAll { it =~ /MAP|class/ }
-            if (t.endsWith('ItemStack')) text = text.findAll { it =~ / is\(|getItem\(|class/ }
+            if (t.endsWith('ClientPacketListener')) text = text.findAll { it.contains('handleSetEntityData') || it.contains('class') }
             println "::notice title=probe-" + t.tokenize('.').last() + "::" + text.join('%0A')
         }
     }
