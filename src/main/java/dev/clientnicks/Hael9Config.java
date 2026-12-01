@@ -29,7 +29,6 @@ public final class Hael9Config {
     public static final String SLOTS = "slots";
     public static final String LEVELS = "levels";
     public static final String NICKS = "nicks";
-    public static final String RANK = "rank";
 
     private static final String FILE_NAME = "hael9.properties";
     /** Feature switches for features that no longer exist; dropped when migrating. */
@@ -99,8 +98,7 @@ public final class Hael9Config {
                 Map.entry(EXTENDED, "hael9-extended.properties"),
                 Map.entry(KEYBINDS, "hael9-keybinds.properties"),
                 Map.entry(SLOTS, "hael9-slot-bindings.properties"),
-                Map.entry(LEVELS, "clientnicks-level-visibility.properties"),
-                Map.entry(RANK, "hael9-chat-rank.properties"));
+                Map.entry(LEVELS, "clientnicks-level-visibility.properties"));
         boolean found = false;
         for (Map.Entry<String, String> entry : legacy) {
             Path old = dir().resolve(entry.getValue());

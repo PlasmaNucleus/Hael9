@@ -24,7 +24,6 @@
     "HandSwayMixin",
     "OldRodMixin",
     "LbServerTickMixin",
-    "ChatRankDisplayMixin",
     "OldBowMixin",
     "FastCrouchMixin",
     "EntityVisibilityMixin",
