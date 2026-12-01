@@ -1,7 +1,6 @@
 package dev.clientnicks;
 
 import dev.clientnicks.CommandBindings;
-import dev.clientnicks.MageInputGate;
 import java.lang.reflect.Field;
 
 public final class MouseInputBridge {
@@ -30,7 +29,6 @@ public final class MouseInputBridge {
         }
         try {
             int n2 = ((Number)object.getClass().getMethod("button", new Class[0]).invoke(object, new Object[0])).intValue();
-            MageInputGate.mouse(n2, n);
             if (n != 1) {
                 return;
             }

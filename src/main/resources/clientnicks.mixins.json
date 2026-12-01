@@ -63,7 +63,6 @@
     "InventoryContainerInputMixin",
     "MageParticlesMixin",
     "FixedClockMixin",
-    "MageBeamTickMixin",
     "MouseButtonBridgeMixin",
     "ContainerBoundsMixin",
     "ContainerLayoutMixin",
