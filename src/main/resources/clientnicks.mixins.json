@@ -77,7 +77,8 @@
     "ContainerPreviewMixin",
     "ContainerGlyphMixin",
     "ContainerTextMixin",
-    "ItemTooltipSizeMixin"
+    "ItemTooltipSizeMixin",
+    "EntityDataRefreshMixin"
   ],
   "injectors": {
     "defaultRequire": 1

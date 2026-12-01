@@ -1,11 +1,10 @@
 package dev.clientnicks;
 
-import java.awt.Color;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.regex.Pattern;
 
-/** Standalone detection following Noamm's label/body offsets and NPC profile rules. */
+/** Finds starred dungeon mobs from their name-tag armour stands and highlights the body underneath. */
 public final class StarMobWorld {
     private static final boolean OPTIMIZED=true;
     private static final int STAR=1,FEL=2,BAT=4,MINI=8;
@@ -108,16 +107,8 @@ public final class StarMobWorld {
         }
         return best;
     }
-    private static final class OptionalLocation {
-        static final Class<?> TYPE=find();
-        private static Class<?> find(){try{return Class.forName("com.github.noamm9.utils.location.LocationUtils");}catch(ClassNotFoundException e){return null;}}
-    }
     private static boolean dungeon() {
-        try {
-            Class<?> location=OptionalLocation.TYPE;
-            if(location==null)return SkyblockContext.isDungeon();
-            return member(location,"inDungeon").getBoolean(null)&&!member(location,"inBoss").getBoolean(null);
-        }catch(ReflectiveOperationException e){return SkyblockContext.isDungeon();}
+        return SkyblockContext.isDungeon();
     }
     public static synchronized void resetIfWorldChanged(Object level) {
         if(level!=world){world=level;known.clear();cached=List.of();lastTick=Long.MIN_VALUE;}
@@ -159,8 +150,8 @@ public final class StarMobWorld {
         if((f&BAT)!=0)return AddonOptions.yes("starBat");
         return (f&STAR)!=0&&AddonOptions.yes("starStarred");
     }
-    public static void onEntityPacket(Object packet) {
-        if(packet!=null&&packet.getClass().getSimpleName().equals("ClientboundSetEntityDataPacket"))lastTick=Long.MIN_VALUE;
+    public static synchronized void onEntityDataChanged() {
+        lastTick=Long.MIN_VALUE;
     }
     private static double opacity(){double value=AddonOptions.decimal("starOpacity",0.25);return Double.isFinite(value)?Math.max(0,Math.min(1,value)):0.25;}
     private static boolean visible(Object camera,Object box) {
@@ -171,34 +162,24 @@ public final class StarMobWorld {
         }catch(ReflectiveOperationException e){return true;}
     }
     public static void render(Object context) {
-        if(context==null||NoammRoomBridge.nativeRenderAvailable())return;
-        renderBoxes(context,false);
+        if(context==null)return;
+        renderBoxes(context);
     }
-    public static void renderNoamm(Object event) {
-        if(event==null)return;
-        try {renderBoxes(call(call(event,"getEvent"),"getCtx"),true);}catch(ReflectiveOperationException e){warn(e);}
-    }
-    private static void renderBoxes(Object context,boolean noamm) {
+    private static void renderBoxes(Object context) {
         if(!VisualSettings.get("starMobHighlight")||opacity()==0||!dungeon())return;
         try {
             Object mc=client(),level=field(mc,"level"),player=field(mc,"player");
             if(level==null||player==null){resetIfWorldChanged(null);return;}
-            Object camera=noamm?call(context,"getCamera"):field(call(context,"levelState"),"cameraRenderState");
-            int rgb=StarMobRules.color(),alpha=(int)Math.round(opacity()*255);
+            Object camera=field(call(context,"levelState"),"cameraRenderState");
+            int rgb=StarMobRules.color();
             float[] rgba={(rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f,(float)opacity()};
             Class<?> boxType=Class.forName("net.minecraft.world.phys.AABB");
-            Object renderer=null;Method draw;
-            if(noamm) {
-                Class<?> type=Class.forName("com.github.noamm9.utils.render.world.Render3D");renderer=type.getField("INSTANCE").get(null);
-                draw=method(type,"renderBoxBounds",Class.forName("com.github.noamm9.utils.render.world.RenderContext"),boxType,Color.class,Color.class,boolean.class,boolean.class,boolean.class,Number.class);
-            } else draw=method(Class.forName("dev.clientnicks.StandaloneBoxes"),"drawFilledBox",Class.forName("net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext"),boxType,float[].class,boolean.class);
-            Color color=new Color(rgb>>16&255,rgb>>8&255,rgb&255,alpha);
+            Method draw=method(Class.forName("dev.clientnicks.StandaloneBoxes"),"drawFilledBox",Class.forName("net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext"),boxType,float[].class,boolean.class);
             for(Tracked mob:collect(level,player)) {
                 if(!enabled(mob)||!valid(mob.entity(),player))continue;
                 Object box=call(mob.entity(),"getBoundingBox");box=method(boxType,"inflate",double.class).invoke(box,0.04d);
                 if(!visible(camera,box))continue;
-                if(noamm)draw.invoke(renderer,context,box,color,color,false,true,false,1.5d);
-                else draw.invoke(null,context,box,rgba,true);
+                draw.invoke(null,context,box,rgba,true);
             }
         }catch(ReflectiveOperationException e){warn(e);}
     }

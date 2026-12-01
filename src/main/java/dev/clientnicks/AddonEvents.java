@@ -4,7 +4,6 @@ import dev.clientnicks.InventorySearch;
 import dev.clientnicks.LbTimer;
 import dev.clientnicks.LocalTime;
 import dev.clientnicks.MageBeamTracks;
-import dev.clientnicks.NoammRoomBridge;
 import dev.clientnicks.RoomNotice;
 import dev.clientnicks.StarMobWorld;
 import java.lang.reflect.GenericDeclaration;
@@ -25,13 +24,13 @@ public final class AddonEvents {
             return;
         }
         installed = true;
-        NoammRoomBridge.install();
         AddonEvents.subscribe("net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents", "END_CLIENT_TICK", objectArray -> {
+            WorldChangeWatcher.tick();
+            DungeonMapRooms.tick();
             RoomNotice.tick();
             InventorySearch.tick();
             MageBeamTracks.tick();
             LocalTime.apply();
-            NoammRoomBridge.poll();
         });
         AddonEvents.subscribe("net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents", "GAME", objectArray -> AddonEvents.message(objectArray));
         AddonEvents.subscribe("net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents", "CHAT", objectArray -> AddonEvents.message(objectArray));
@@ -48,12 +47,6 @@ public final class AddonEvents {
             return;
         }
         LbTimer.onChat(objectArray[0]);
-        try {
-            RoomNotice.onChat((String)objectArray[0].getClass().getMethod("getString", new Class[0]).invoke(objectArray[0], new Object[0]));
-        }
-        catch (Exception exception) {
-            // empty catch block
-        }
     }
 
     private static void subscribe(String string, String string2, Handle handle) {
