@@ -5,7 +5,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerScoreEntry;
@@ -15,9 +14,9 @@ import net.minecraft.world.scores.Scoreboard;
 /**
  * Works out where on Hypixel the player is from the sidebar.
  *
- * <p>Hypixel's sidebar lines are not score names: each line is a hidden placeholder owner such as
- * "§1", and the visible text sits in that owner's team prefix and suffix. So each line is read the
- * way the sidebar draws it, owner formatted through its team.
+ * <p>Hypixel's sidebar lines are not score names: each line's owner is a hidden placeholder, and
+ * the visible text sits in that owner's team prefix and suffix. So each line is read as prefix
+ * plus suffix.
  */
 public final class SkyblockContext {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
@@ -38,7 +37,11 @@ public final class SkyblockContext {
         lastCheck = now;
         String sidebar = sidebarText();
         // "⏣ The Catacombs (F7)" inside a run; the queue line in the hub also names the floor.
-        dungeon = sidebar.contains("the catacombs (") && !sidebar.contains("queue");
+        boolean inDungeon = sidebar.contains("the catacombs (") && !sidebar.contains("queue");
+        if (inDungeon != dungeon) {
+            System.out.println("[hael9] " + (inDungeon ? "Entered a dungeon" : "Left the dungeon"));
+        }
+        dungeon = inDungeon;
         return dungeon;
     }
 
@@ -68,8 +71,16 @@ public final class SkyblockContext {
         }
         StringBuilder text = new StringBuilder(objective.getDisplayName().getString());
         for (PlayerScoreEntry entry : scoreboard.listPlayerScores(objective)) {
+            // The owner is a hidden filler name (often an emoji plus a colour code) that the
+            // sidebar draws between prefix and suffix, splitting words like "The Catac|ombs".
+            // Leave it out and join prefix and suffix directly.
             PlayerTeam team = scoreboard.getPlayersTeam(entry.owner());
-            text.append('\n').append(PlayerTeam.formatNameForTeam(team, Component.literal(entry.owner())).getString());
+            text.append('\n');
+            if (team == null) {
+                text.append(entry.owner());
+            } else {
+                text.append(team.getPlayerPrefix().getString()).append(team.getPlayerSuffix().getString());
+            }
         }
         return FORMATTING.matcher(text).replaceAll("").toLowerCase(Locale.ROOT);
     }
