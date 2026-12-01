@@ -1,7 +1,7 @@
 package dev.clientnicks;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import dev.clientnicks.AddonOptions;
 import dev.clientnicks.MageInputGate;
@@ -189,25 +189,15 @@ public final class MageBeamTracks {
                 return;
             }
             try {
-                int n = MageBeamTracks.beamColor();
-                int n2 = MageBeamTracks.duration();
-                double d = (double)AddonOptions.num("beamWidth", 3, 1, 30) * 0.012;
+                int color = MageBeamTracks.beamColor();
+                float[] rgba = new float[]{(color >> 16 & 0xFF) / 255.0f, (color >> 8 & 0xFF) / 255.0f, (color & 0xFF) / 255.0f, 1.0f};
+                float width = AddonOptions.num("beamWidth", 3, 1, 10);
                 for (Beam beam : beams) {
-                    Point point;
                     if (beam.points.size() < 2 || ticks >= beam.expiry) continue;
-                    float f = Math.min(1.0f, ((float)(beam.expiry - ticks) + 1.0f) / (float)Math.max(1, n2));
-                    float[] fArray = new float[]{(float)(n >> 16 & 0xFF) / 255.0f, (float)(n >> 8 & 0xFF) / 255.0f, (float)(n & 0xFF) / 255.0f, 0.8f * f};
-                    Point point2 = beam.first();
-                    double d2 = Math.sqrt(point2.distance2(point = beam.last()));
-                    if (d2 > 60.0) continue;
-                    int n3 = Math.min(64, Math.max(2, (int)(d2 / Math.max(0.1, d))));
-                    for (int i = 0; i <= n3; ++i) {
-                        double d3 = (double)i / (double)n3;
-                        double d4 = point2.x + (point.x - point2.x) * d3;
-                        double d5 = point2.y + (point.y - point2.y) * d3;
-                        double d6 = point2.z + (point.z - point2.z) * d3;
-                        StandaloneBoxes.drawFilledBox(object, new AABB(d4 - d, d5 - d, d6 - d, d4 + d, d5 + d, d6 + d), fArray, true);
-                    }
+                    Point first = beam.first();
+                    Point last = beam.last();
+                    if (first.distance2(last) > 60.0 * 60.0) continue;
+                    StandaloneBoxes.drawLine(object, new Vec3(first.x, first.y, first.z), new Vec3(last.x, last.y, last.z), rgba, width);
                 }
             }
             catch (Throwable throwable) {

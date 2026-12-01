@@ -227,7 +227,7 @@ public final class FeatureRegistry {
                 MenuFeature.of("mageBeam", "Mage Beam", "Highlight mage beam casts. Right-click to set colour, width, and tick duration.",
                         extended("beamRainbow", "Polychromatic beam", "Render beam with animated rainbow colours."),
                         extended("beamHideSheep", "Hide Mage Sheep", "Hide the Mage Sheep entity client-side."),
-                        ticks("beamWidth", "Width", 1, 1, 30, 3),
+                        ticks("beamWidth", "Width", 1, 1, 10, 3),
                         ticks("beamDuration", "Duration", 5, 1, 1200, 50),
                         new HexColor("beamColor", "Hex Color", "Enter a hex color such as #FF5555, then press Enter.")));
     }
