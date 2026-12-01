@@ -16,10 +16,10 @@ public final class Hael9Keys {
 
     /** Left Alt. */
     public static final KeyMapping PEEK_CHAT = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.hael9.peek_chat", InputConstants.Type.KEYSYM, 1073742050, CATEGORY));
+            new KeyMapping("key.hael9.peek_chat", InputConstants.Type.KEYBOARD, 1073742050, CATEGORY));
     /** R. */
     public static final KeyMapping SLOT_LINK = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.hael9.slot_link", InputConstants.Type.KEYSYM, 21, CATEGORY));
+            new KeyMapping("key.hael9.slot_link", InputConstants.Type.KEYBOARD, 21, CATEGORY));
 
     private Hael9Keys() {
     }
@@ -29,7 +29,7 @@ public final class Hael9Keys {
     }
 
     public static void bindKey(KeyMapping mapping, int key) {
-        bind(mapping, InputConstants.Type.KEYSYM.getOrCreate(key));
+        bind(mapping, InputConstants.Type.KEYBOARD.getOrCreate(key));
     }
 
     public static void bindMouse(KeyMapping mapping, int button) {
