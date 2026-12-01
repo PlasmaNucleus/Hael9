@@ -4,7 +4,6 @@ import dev.clientnicks.BorderlessBridge;
 import dev.clientnicks.HellstormTimer;
 import dev.clientnicks.NickEntry;
 import dev.clientnicks.NickManager;
-import dev.clientnicks.PeekKeyNames;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Properties;
@@ -21,7 +20,8 @@ public final class VisualSettings {
     private static final Map<String, Boolean> switches = new ConcurrentHashMap<String, Boolean>();
     private static volatile float playerDistance = 8.0f;
     private static volatile float hitboxScale = 0.55f;
-    private static volatile int peekKey = 1073742050;
+    /** Peek key from before it became a vanilla key mapping; see {@link Hael9Keys#migrateLegacy()}. */
+    private static Integer legacyPeekKey;
     private static final Map<String, Float> numbers = new ConcurrentHashMap<String, Float>();
 
     private VisualSettings() {
@@ -54,10 +54,11 @@ public final class VisualSettings {
         playerDistance = VisualSettings.number(properties.getProperty("hidePlayers.distance"), 8.0f, 1.0f, 64.0f);
         hitboxScale = VisualSettings.number(properties.getProperty("hidePlayers.hitboxScale"), 0.55f, 0.15f, 1.0f);
         try {
-            peekKey = Integer.parseInt(properties.getProperty("peekChat.key", "1073742050"));
+            String peek = properties.getProperty("peekChat.key");
+            legacyPeekKey = peek == null ? null : Integer.valueOf(peek);
         }
         catch (NumberFormatException numberFormatException) {
-            peekKey = 1073742050;
+            legacyPeekKey = null;
         }
         if (properties.isEmpty()) {
             VisualSettings.save();
@@ -167,20 +168,14 @@ public final class VisualSettings {
         VisualSettings.save();
     }
 
-    public static int peekKey() {
-        return peekKey;
-    }
-
-    public static String peekKeyLabel() {
-        return PeekKeyNames.label(peekKey);
-    }
-
-    public static synchronized void setPeekKey(int n) {
-        if (n <= 0) {
-            return;
+    /** Returns the old saved peek key, if any, and removes it from the settings file. */
+    public static synchronized Integer takeLegacyPeekKey() {
+        Integer key = legacyPeekKey;
+        if (key != null) {
+            legacyPeekKey = null;
+            VisualSettings.save();
         }
-        peekKey = n;
-        VisualSettings.save();
+        return key;
     }
 
     public static float playerDistance() {
@@ -217,7 +212,9 @@ public final class VisualSettings {
         }
         properties.setProperty("hidePlayers.distance", String.valueOf(playerDistance));
         properties.setProperty("hidePlayers.hitboxScale", String.valueOf(hitboxScale));
-        properties.setProperty("peekChat.key", String.valueOf(peekKey));
+        if (legacyPeekKey != null) {
+            properties.setProperty("peekChat.key", String.valueOf(legacyPeekKey));
+        }
         Hael9Config.saveSection(Hael9Config.VISUALS, properties);
     }
 

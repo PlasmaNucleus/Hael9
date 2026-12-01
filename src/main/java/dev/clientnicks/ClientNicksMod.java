@@ -6,6 +6,7 @@ import dev.clientnicks.VisualsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 public final class ClientNicksMod
@@ -15,6 +16,8 @@ implements ClientModInitializer {
 
     public void onInitializeClient() {
         NickManager.load();
+        Hael9Keys.install();
+        ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Hael9Keys.migrateLegacy());
         ClientCommandRegistrationCallback.EVENT.register((commandDispatcher, commandBuildContext) -> {
             for (String string : new String[]{"hael9", "displayname"}) {
                 commandDispatcher.register((LiteralArgumentBuilder)ClientCommands.literal((String)string).executes(commandContext -> {
