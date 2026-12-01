@@ -1,1 +1,0 @@
-Render utilities adapted from BladeAddons 2.7.0, CC0-1.0. Source: https://github.com/BladeMasterGabe/blade-addons
