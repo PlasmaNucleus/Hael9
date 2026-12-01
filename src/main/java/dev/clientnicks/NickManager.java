@@ -4,10 +4,7 @@ import dev.clientnicks.NickEntry;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileAttribute;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -15,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.loader.api.FabricLoader;
+import java.util.Properties;
 
 public final class NickManager {
     private static final Map<String, NickEntry> ENTRIES = new LinkedHashMap<String, NickEntry>();
@@ -72,53 +69,62 @@ public final class NickManager {
         snapshot = nickEntryArray;
     }
 
-    private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("clientnicks.tsv");
-    }
-
     public static synchronized void load() {
         ENTRIES.clear();
-        try {
-            Path path = NickManager.file();
-            if (Files.isRegularFile(path, new LinkOption[0])) {
-                for (String string : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-                    String[] stringArray;
-                    if (string.isBlank()) continue;
-                    if (string.startsWith("#speed=")) {
-                        speed = NickManager.parse(string.substring(7), 1.0, 0.1, 3.0);
-                        continue;
-                    }
-                    if (string.startsWith("#saturation=")) {
-                        saturation = NickManager.parse(string.substring(12), 1.0, 0.0, 1.0);
-                        continue;
-                    }
-                    if (string.startsWith("#") || (stringArray = string.split("\t", -1)).length < 3 || stringArray[0].isEmpty()) continue;
-                    String string2 = NickManager.unescape(stringArray[0]);
-                    ENTRIES.put(NickManager.key(string2), new NickEntry(string2, NickManager.unescape(stringArray[1]), "1".equals(stringArray[2])));
-                }
-            }
-        }
-        catch (Exception exception) {
-            System.err.println("[ClientNicks] Failed to load config: " + String.valueOf(exception));
+        Properties properties = Hael9Config.section(Hael9Config.NICKS);
+        speed = NickManager.parse(properties.getProperty("speed", "1.0"), 1.0, 0.1, 3.0);
+        saturation = NickManager.parse(properties.getProperty("saturation", "1.0"), 1.0, 0.0, 1.0);
+        for (int i = 0; properties.containsKey("entry." + i + ".player"); ++i) {
+            String player = properties.getProperty("entry." + i + ".player");
+            if (player.isEmpty()) continue;
+            String nick = properties.getProperty("entry." + i + ".nick", "");
+            boolean rainbow = Boolean.parseBoolean(properties.getProperty("entry." + i + ".rainbow", "false"));
+            ENTRIES.put(NickManager.key(player), new NickEntry(player, nick, rainbow));
         }
         NickManager.rebuild();
     }
 
     private static void save() {
+        Properties properties = new Properties();
+        properties.setProperty("speed", String.valueOf(speed));
+        properties.setProperty("saturation", String.valueOf(saturation));
+        int i = 0;
+        for (NickEntry nickEntry : ENTRIES.values()) {
+            properties.setProperty("entry." + i + ".player", nickEntry.player);
+            properties.setProperty("entry." + i + ".nick", nickEntry.nick);
+            properties.setProperty("entry." + i + ".rainbow", String.valueOf(nickEntry.rainbow));
+            ++i;
+        }
+        Hael9Config.saveSection(Hael9Config.NICKS, properties);
+    }
+
+    /** Reads the old tab-separated {@code clientnicks.tsv} into the properties layout used by {@link #save()}. */
+    static Properties fromLegacyTsv(Path path) {
+        Properties properties = new Properties();
+        int i = 0;
         try {
-            ArrayList<String> arrayList = new ArrayList<String>();
-            arrayList.add("#speed=" + speed);
-            arrayList.add("#saturation=" + saturation);
-            for (NickEntry nickEntry : ENTRIES.values()) {
-                arrayList.add(NickManager.escape(nickEntry.player) + "\t" + NickManager.escape(nickEntry.nick) + "\t" + (nickEntry.rainbow ? "1" : "0"));
+            for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+                String[] parts;
+                if (line.isBlank()) continue;
+                if (line.startsWith("#speed=")) {
+                    properties.setProperty("speed", line.substring(7).trim());
+                    continue;
+                }
+                if (line.startsWith("#saturation=")) {
+                    properties.setProperty("saturation", line.substring(12).trim());
+                    continue;
+                }
+                if (line.startsWith("#") || (parts = line.split("\t", -1)).length < 3 || parts[0].isEmpty()) continue;
+                properties.setProperty("entry." + i + ".player", NickManager.unescape(parts[0]));
+                properties.setProperty("entry." + i + ".nick", NickManager.unescape(parts[1]));
+                properties.setProperty("entry." + i + ".rainbow", String.valueOf("1".equals(parts[2])));
+                ++i;
             }
-            Path path = NickManager.file();
-            Files.createDirectories(path.getParent(), new FileAttribute[0]);
-            Files.write(path, arrayList, StandardCharsets.UTF_8, new OpenOption[0]);
         }
         catch (IOException iOException) {
-            System.err.println("[ClientNicks] Failed to save config: " + String.valueOf(iOException));
+            System.err.println("[hael9] Could not migrate clientnicks.tsv: " + iOException);
         }
+        return properties;
     }
 
     private static double parse(String string, double d, double d2, double d3) {
@@ -128,10 +134,6 @@ public final class NickManager {
         catch (NumberFormatException numberFormatException) {
             return d;
         }
-    }
-
-    private static String escape(String string) {
-        return string.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "");
     }
 
     private static String unescape(String string) {

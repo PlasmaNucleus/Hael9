@@ -1,7 +1,5 @@
 package dev.clientnicks;
 
-import java.nio.file.*;
-import java.io.*;
 import java.util.*;
 
 /** Noamm-style player-inventory pairs, extended to armor slots. */
@@ -14,10 +12,8 @@ public final class SlotBinding {
     private static String notice="";
     private static long noticeUntil;
     private SlotBinding(){}
-    private static Path path(){try{Class<?> loader=Class.forName("net.fabricmc.loader.api.FabricLoader");return ((Path)loader.getMethod("getConfigDir").invoke(loader.getMethod("getInstance").invoke(null))).resolve("hael9-slot-bindings.properties");}catch(ReflectiveOperationException e){return Path.of("config","hael9-slot-bindings.properties");}}
     private static synchronized void load(){
-        if(loaded)return;loaded=true;Properties p=new Properties();
-        if(Files.isRegularFile(path()))try(InputStream in=Files.newInputStream(path())){p.load(in);}catch(IOException e){status("Could not read slot bindings");}
+        if(loaded)return;loaded=true;Properties p=Hael9Config.section(Hael9Config.SLOTS);
         try{bindingKey=Integer.parseInt(p.getProperty("bindingKey","21"));}catch(NumberFormatException ignored){}
         if(bindingKey==0)bindingKey=21;
         for(String key:new TreeSet<>(p.stringPropertyNames()))if(key.startsWith("slot."))try{
@@ -36,8 +32,7 @@ public final class SlotBinding {
     private static synchronized void save(){
         Properties p=new Properties();p.setProperty("bindingKey",String.valueOf(bindingKey));p.setProperty("formatVersion","2");
         for(var e:PAIRS.entrySet())p.setProperty("slot."+e.getKey(),""+e.getValue());
-        try{Path file=path();Files.createDirectories(file.getParent());Path tmp=file.resolveSibling(file.getFileName()+".tmp");try(OutputStream out=Files.newOutputStream(tmp)){p.store(out,"hael9 slot pairs: InventoryMenu indices 5-44");}try{Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}}
-        catch(IOException e){status("Could not save slot bindings");}
+        Hael9Config.saveSection(Hael9Config.SLOTS,p);
     }
     static boolean validIndex(int index){return index>=5&&index<=44;}
     public static String keyLabel(){load();return capturing?"Press a key...":bindingKey<0?"Mouse "+(-bindingKey):PeekKeyNames.label(bindingKey);}

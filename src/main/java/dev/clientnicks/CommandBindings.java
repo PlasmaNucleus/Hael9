@@ -1,17 +1,7 @@
 package dev.clientnicks;
 
 import dev.clientnicks.VisualSettings;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.IOException;
 import java.lang.reflect.Method;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.FileAttribute;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,29 +14,9 @@ public final class CommandBindings {
     private CommandBindings() {
     }
 
-    private static Path file() {
-        try {
-            Class<?> clazz = Class.forName("net.fabricmc.loader.api.FabricLoader");
-            Object object = clazz.getMethod("getInstance", new Class[0]).invoke(null, new Object[0]);
-            return ((Path)clazz.getMethod("getConfigDir", new Class[0]).invoke(object, new Object[0])).resolve("hael9-keybinds.properties");
-        }
-        catch (Throwable throwable) {
-            return Path.of("config", "hael9-keybinds.properties");
-        }
-    }
-
     public static synchronized void load() {
         entries.clear();
-        Properties properties = new Properties();
-        Path path = CommandBindings.file();
-        if (Files.isRegularFile(path, new LinkOption[0])) {
-            try (BufferedReader bufferedReader = Files.newBufferedReader(path);){
-                properties.load(bufferedReader);
-            }
-            catch (IOException iOException) {
-                System.err.println("[hael9] keybind load failed: " + String.valueOf(iOException));
-            }
-        }
+        Properties properties = Hael9Config.section(Hael9Config.KEYBINDS);
         for (String string : properties.stringPropertyNames()) {
             if (!string.startsWith("bind.") || !string.endsWith(".command")) continue;
             String string2 = string.substring(5, string.length() - 8);
@@ -98,23 +68,7 @@ public final class CommandBindings {
             properties.setProperty(string + ".key", String.valueOf(object2.key));
             properties.setProperty(string + ".command", object2.command);
         }
-        Path path = CommandBindings.file();
-        Path path2 = path.resolveSibling(String.valueOf(path.getFileName()) + ".tmp");
-        try {
-            Files.createDirectories(path.getParent(), new FileAttribute[0]);
-            try (BufferedWriter atomicMoveNotSupportedException = Files.newBufferedWriter(path2, new OpenOption[0]);){
-                properties.store(atomicMoveNotSupportedException, "hael9 command keybinds (SDL key codes)");
-            }
-            try {
-                Files.move(path2, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            }
-            catch (AtomicMoveNotSupportedException iOException) {
-                Files.move(path2, path, StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
-        catch (IOException iOException) {
-            System.err.println("[hael9] keybind save failed: " + String.valueOf(iOException));
-        }
+        Hael9Config.saveSection(Hael9Config.KEYBINDS, properties);
     }
 
     /*

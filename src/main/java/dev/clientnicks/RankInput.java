@@ -2,20 +2,12 @@ package dev.clientnicks;
 
 import dev.clientnicks.HexPaste;
 import dev.clientnicks.UiTextInput;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.reflect.Method;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
-import java.nio.file.Path;
-import java.nio.file.attribute.FileAttribute;
 import java.util.Locale;
 import java.util.Properties;
 import net.minecraft.client.input.KeyEvent;
 
 public final class RankInput {
-    private static final Path PATH = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("hael9-chat-rank.properties");
     private static volatile String tag = "MVP+";
     private static volatile String rankHex = "55FFFF";
     private static volatile String plusHex = "000000";
@@ -28,13 +20,7 @@ public final class RankInput {
 
     private static void load() {
         try {
-            if (!Files.isRegularFile(PATH, new LinkOption[0])) {
-                return;
-            }
-            Properties properties = new Properties();
-            try (InputStream inputStream = Files.newInputStream(PATH, new OpenOption[0]);){
-                properties.load(inputStream);
-            }
+            Properties properties = Hael9Config.section(Hael9Config.RANK);
             tag = RankInput.validTag(properties.getProperty("tag", tag));
             rankHex = RankInput.hex(properties.getProperty("rankHex", rankHex), rankHex);
             plusHex = RankInput.hex(properties.getProperty("plusHex", plusHex), plusHex);
@@ -46,14 +32,11 @@ public final class RankInput {
 
     private static void save() {
         try {
-            Files.createDirectories(PATH.getParent(), new FileAttribute[0]);
             Properties properties = new Properties();
             properties.setProperty("tag", tag);
             properties.setProperty("rankHex", rankHex);
             properties.setProperty("plusHex", plusHex);
-            try (OutputStream outputStream = Files.newOutputStream(PATH, new OpenOption[0]);){
-                properties.store(outputStream, "hael9 local chat rank settings");
-            }
+            Hael9Config.saveSection(Hael9Config.RANK, properties);
         }
         catch (Exception exception) {
             System.err.println("[hael9] rank settings save: " + String.valueOf(exception));

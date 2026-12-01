@@ -6,7 +6,7 @@ import java.util.function.BooleanSupplier;
 
 /**
  * A row in the /hael9 menu. Left-click runs {@code toggle}; right-click shows {@code options}.
- * Most features store their switch as {@code feature.<id>} in {@code hael9-visuals.properties}.
+ * Most features store their switch as {@code feature.<id>} in the visuals section of {@code hael9.properties}.
  */
 public record MenuFeature(String id, String label, String help, BooleanSupplier enabled, Runnable toggle,
                           List<MenuOption> options) {
