@@ -14,12 +14,16 @@ public final class Hael9Keys {
     private static final KeyMapping.Category CATEGORY =
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath("hael9", "main"));
 
-    /** Left Alt. */
     public static final KeyMapping PEEK_CHAT = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.hael9.peek_chat", InputConstants.Type.KEYBOARD, 1073742050, CATEGORY));
-    /** R. */
+            new KeyMapping("key.hael9.peek_chat", InputConstants.Type.KEYBOARD, InputConstants.KEY_LALT, CATEGORY));
     public static final KeyMapping SLOT_LINK = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.hael9.slot_link", InputConstants.Type.KEYBOARD, 21, CATEGORY));
+            new KeyMapping("key.hael9.slot_link", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, CATEGORY));
+
+    /**
+     * Keyboard key values index the window's key-state table, so anything outside it crashes
+     * KeyMapping.setAll. Older builds saved an SDL keycode (Left Alt was 1073742050) here.
+     */
+    private static final int MAX_KEYBOARD_KEY = 512;
 
     private Hael9Keys() {
     }
@@ -29,7 +33,29 @@ public final class Hael9Keys {
     }
 
     public static void bindKey(KeyMapping mapping, int key) {
-        bind(mapping, InputConstants.Type.KEYBOARD.getOrCreate(key));
+        if (validKeyboardKey(key)) {
+            bind(mapping, InputConstants.Type.KEYBOARD.getOrCreate(key));
+        }
+    }
+
+    private static boolean validKeyboardKey(int key) {
+        return key >= 0 && key < MAX_KEYBOARD_KEY;
+    }
+
+    /** -1 is how an unbound key is stored, and is left alone. */
+    private static boolean validSavedKey(int key) {
+        return key == InputConstants.UNKNOWN.getValue() || validKeyboardKey(key);
+    }
+
+    /** Resets any of our mappings whose saved keyboard key is out of range back to its default. */
+    private static void repairInvalidKeys() {
+        for (KeyMapping mapping : new KeyMapping[]{PEEK_CHAT, SLOT_LINK}) {
+            InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(mapping);
+            if (key.getType() == InputConstants.Type.KEYBOARD && !validSavedKey(key.getValue())) {
+                System.err.println("[hael9] Resetting " + mapping.getName() + ": saved key " + key.getValue() + " is not a valid key");
+                bind(mapping, mapping.getDefaultKey());
+            }
+        }
     }
 
     public static void bindMouse(KeyMapping mapping, int button) {
@@ -51,6 +77,7 @@ public final class Hael9Keys {
      * there is moved onto its mapping (unless the player already changed the mapping) and removed.
      */
     public static void migrateLegacy() {
+        repairInvalidKeys();
         Integer peek = VisualSettings.takeLegacyPeekKey();
         if (peek != null && PEEK_CHAT.isDefault()) {
             bindKey(PEEK_CHAT, peek);
