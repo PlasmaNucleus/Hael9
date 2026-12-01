@@ -6,7 +6,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Draws the current Room Alerts message, large and centred above the crosshair. */
 public final class HudNotices {
-    private static final float SCALE = 2.5f;
+    /** Drawn size at 1.0x. */
+    private static final float BASE_SCALE = 2.5f;
 
     private HudNotices() {
     }
@@ -17,10 +18,11 @@ public final class HudNotices {
         if (message.isEmpty() || mc.gui.screen() != null) {
             return;
         }
-        float width = mc.font.width(message) * SCALE;
+        float scale = BASE_SCALE * Math.max(0.25f, Math.min(2.0f, VisualSettings.value("alertScale", 1.0f)));
+        float width = mc.font.width(message) * scale;
         graphics.pose().pushMatrix();
-        graphics.pose().translate(graphics.guiWidth() / 2.0f - width / 2.0f, graphics.guiHeight() * 0.444f - 4.5f * SCALE);
-        graphics.pose().scale(SCALE, SCALE);
+        graphics.pose().translate(graphics.guiWidth() / 2.0f - width / 2.0f, graphics.guiHeight() * 0.444f - 4.5f * scale);
+        graphics.pose().scale(scale, scale);
         int x = 0;
         long now = System.currentTimeMillis();
         for (int i = 0; i < message.length(); ++i) {
