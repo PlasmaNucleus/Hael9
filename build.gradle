@@ -40,3 +40,26 @@ jar {
     from('LICENSE')
     from('licenses') { into 'licenses' }
 }
+
+// TEMPORARY API probe, removed before merge.
+tasks.register('apiProbe') {
+    doLast {
+        def javap = new File(System.getProperty('java.home'), 'bin/javap').absolutePath
+        def wanted = ['com/mojang/blaze3d/platform/InputConstants.class', 'com/mojang/blaze3d/platform/InputConstants\$Type.class', 'com/mojang/blaze3d/platform/InputConstants\$Key.class']
+        configurations.compileClasspath.files.each { f ->
+            if (!f.name.endsWith('.jar')) return
+            new java.util.zip.ZipFile(f).withCloseable { zip ->
+                zip.entries().each { e ->
+                    if (wanted.any { w -> e.name.endsWith(w) }) {
+                        def cls = e.name.replace('/', '.').replaceAll(/\.class$/, '')
+                        def proc = new ProcessBuilder(javap, '-cp', f.absolutePath, cls).redirectErrorStream(true).start()
+                        def out = proc.inputStream.text
+                        proc.waitFor()
+                        out.readLines().each { line -> println "PROBE ${line.trim()}" }
+                    }
+                }
+            }
+        }
+    }
+}
+compileJava.dependsOn apiProbe
