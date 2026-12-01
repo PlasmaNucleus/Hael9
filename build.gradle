@@ -40,20 +40,3 @@ jar {
     from('LICENSE')
     from('licenses') { into 'licenses' }
 }
-
-// TEMPORARY API probe, removed before merge.
-tasks.register('apiProbe') {
-    doLast {
-        def javap = new File(System.getProperty('java.home'), 'bin/javap').absolutePath
-        configurations.compileClasspath.files.each { f ->
-            if (!f.name.startsWith('minecraft-merged')) return
-            [['-p', 'com.mojang.blaze3d.platform.InputConstants'], ['-c', 'net.minecraft.client.KeyMapping'], ['-p', 'net.minecraft.client.input.KeyEvent']].each { args ->
-                def proc = new ProcessBuilder([javap, '-cp', f.absolutePath] + args).redirectErrorStream(true).start()
-                def out = proc.inputStream.text
-                proc.waitFor()
-                out.readLines().each { line -> println "PROBE ${line.trim()}" }
-            }
-        }
-    }
-}
-compileJava.dependsOn apiProbe
