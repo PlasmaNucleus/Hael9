@@ -112,7 +112,10 @@ public final class DungeonMapRooms {
         }
     }
 
-    /** Finds the green entrance tile to learn the tile size and where the grid starts on the map. */
+    /**
+     * Finds the green entrance tile to learn the tile size, then works out where room (0, 0) sits on
+     * the map. The column and row of world cell 0 are fixed for the Entrance and F1 to F3.
+     */
     private static boolean calibrate(byte[] colors) {
         for (int y = 0; y < MAP_SIZE; y++) {
             for (int x = 0; x < MAP_SIZE; x++) {
@@ -124,9 +127,19 @@ public final class DungeonMapRooms {
                     run++;
                 }
                 if (run == 16 || run == 18) {
+                    int floor = SkyblockContext.dungeonFloor();
+                    if (floor < 0) {
+                        return false; // The sidebar hasn't named the floor yet; try again next tick.
+                    }
                     tileSize = run;
-                    originX = x % (run + GAP);
-                    originY = y % (run + GAP);
+                    // Small dungeons are centred on the map, so their first column and row are
+                    // not where the entrance's position alone suggests.
+                    switch (floor) {
+                        case 0 -> { originX = 22; originY = 22; }
+                        case 1 -> { originX = 22; originY = 11; }
+                        case 2, 3 -> { originX = 11; originY = 11; }
+                        default -> { originX = x % (run + GAP); originY = y % (run + GAP); }
+                    }
                     calibrated = true;
                     return true;
                 }

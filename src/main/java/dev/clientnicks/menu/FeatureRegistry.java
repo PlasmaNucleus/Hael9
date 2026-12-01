@@ -223,7 +223,7 @@ public final class FeatureRegistry {
                         "Room clear and secret-completion notices. Right-click to configure events and duration.",
                         extended("alertClear", "Cleared", "Show a white check when a dungeon room is cleared."),
                         extended("alertGreen", "Secrets Done", "Show a green check when room secrets are completed."),
-                        ticks("alertDuration", "Ticks", 5, 5, 1200, 10)),
+                        ticks("alertDuration", "Ticks", 5, 5, 1200, 40)),
                 MenuFeature.of("mageBeam", "Mage Beam", "Highlight mage beam casts. Right-click to set colour, width, and tick duration.",
                         extended("beamRainbow", "Polychromatic beam", "Render beam with animated rainbow colours."),
                         extended("beamHideSheep", "Hide Mage Sheep", "Hide the Mage Sheep entity client-side."),

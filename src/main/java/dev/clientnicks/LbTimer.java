@@ -77,11 +77,9 @@ public final class LbTimer {
         return releaseNowTicks > 0;
     }
 
-    public static void draw(Object object) {
-        if (object instanceof GuiGraphicsExtractor) {
-            LbTimer.drawExact((GuiGraphicsExtractor)object, null);
-        }
-        HudNotices.draw(object);
+    public static void draw(GuiGraphicsExtractor graphics) {
+        LbTimer.drawExact(graphics, null);
+        HudNotices.draw(graphics);
     }
 
     public static void drawExact(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
