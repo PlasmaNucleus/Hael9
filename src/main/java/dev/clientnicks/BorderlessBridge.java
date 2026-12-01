@@ -1,7 +1,12 @@
 package dev.clientnicks;
 
-import dev.clientnicks.VisualSettings;
+import net.minecraft.client.Minecraft;
 
+/**
+ * Borderless Fullscreen. Minecraft 26.3 can already run fullscreen as a borderless desktop window
+ * (its "exclusive fullscreen" video option turned off), so Hael9's switch drives that option
+ * instead of needing another mod.
+ */
 public final class BorderlessBridge {
     private static Boolean applied;
     private static boolean warned;
@@ -9,42 +14,31 @@ public final class BorderlessBridge {
     private BorderlessBridge() {
     }
 
+    /** Runs every client tick; only touches the window when the Hael9 switch changed. */
     public static void applyIfChanged() {
-        block5: {
-            boolean bl = VisualSettings.get("borderlessFullscreen");
-            if (applied != null && applied == bl) {
-                return;
-            }
-            try {
-                Class<?> clazz = Class.forName("b100.fullscreenfix.FullscreenFix");
-                Class<?> clazz2 = Class.forName("b100.fullscreenfix.FullscreenMode");
-                Enum enum_ = Enum.valueOf(clazz2.asSubclass(Enum.class), bl ? "BORDERLESS" : "OFF");
-                clazz.getMethod("setFullscreenMode", clazz2).invoke(null, enum_);
-                applied = bl;
-                warned = false;
-            }
-            catch (ClassNotFoundException classNotFoundException) {
-                if (bl && !warned) {
-                    warned = true;
-                    System.err.println("[hael9] BorderlessFullscreen requires the BorderlessFullscreen mod.");
-                }
-            }
-            catch (Throwable throwable) {
-                if (warned) break block5;
-                warned = true;
-                System.err.println("[hael9] Could not change fullscreen mode: " + String.valueOf(throwable));
-            }
+        boolean borderless = VisualSettings.get("borderlessFullscreen");
+        if (applied != null && applied == borderless) {
+            return;
         }
-    }
-
-    public static boolean available() {
+        // On startup with the switch off, leave the player's own video setting alone.
+        if (applied == null && !borderless) {
+            applied = false;
+            return;
+        }
+        applied = borderless;
         try {
-            Class.forName("b100.fullscreenfix.FullscreenFix");
-            return true;
-        }
-        catch (Throwable throwable) {
-            return false;
+            Minecraft mc = Minecraft.getInstance();
+            boolean exclusive = !borderless;
+            if (mc.options.exclusiveFullscreen().get() != exclusive) {
+                mc.options.exclusiveFullscreen().set(exclusive);
+                mc.options.save();
+            }
+            mc.getWindow().setExclusiveFullscreen(exclusive);
+        } catch (RuntimeException exception) {
+            if (!warned) {
+                warned = true;
+                System.err.println("[hael9] Could not change fullscreen mode: " + exception);
+            }
         }
     }
 }
-
