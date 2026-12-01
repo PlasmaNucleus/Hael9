@@ -8,6 +8,16 @@ version = metadata.version
 
 loom {
     accessWidenerPath = file('src/main/resources/hael9.classtweaker')
+
+    // Most injections use require = 0 so a Minecraft update can't crash players' games.
+    // In a dev launch, count every injection anyway so a hook that stopped matching
+    // fails loudly here instead of silently switching a feature off.
+    runs {
+        configureEach {
+            vmArg '-Dmixin.debug.countInjections=true'
+            vmArg '-Dmixin.debug.verbose=true'
+        }
+    }
 }
 
 dependencies {
