@@ -1,184 +1,250 @@
 package dev.clientnicks;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
-import java.lang.reflect.Method;
-import java.util.*;
-import java.util.regex.Pattern;
-
-/** Finds starred dungeon mobs from their name-tag armour stands and highlights the body underneath. */
+/**
+ * Finds starred dungeon mobs and draws a box around them.
+ *
+ * <p>Hypixel gives every dungeon mob a separate name-tag armour stand, spawned right after the mob,
+ * so the mob's entity id is usually the stand's id minus one (minus three for Withermancers, whose
+ * two skulls sit in between). When that guess misses, the closest living entity just below the
+ * stand is used instead. Minibosses are players with known profile names.
+ */
 public final class StarMobWorld {
-    private static final boolean OPTIMIZED=true;
-    private static final int STAR=1,FEL=2,BAT=4,MINI=8;
-    private static final double RANGE_SQ=64*64;
-    private static final Set<String> MINIBOSSES=Set.of("Shadow Assassin","Lost Adventurer","Diamond Guy","King Midas","Angry Archaeologist");
-    private static final Set<Float> BAT_HEALTH=Set.of(100f,200f,400f,800f);
-    private static final Pattern FORMATTING=Pattern.compile("(?i)§[0-9a-fk-or]");
+    private static final int STAR = 1;
+    private static final int FEL = 2;
+    private static final int BAT = 4;
+    private static final int MINI = 8;
+    private static final double RANGE_SQ = 64 * 64;
+    private static final Set<String> MINIBOSSES =
+            Set.of("Shadow Assassin", "Lost Adventurer", "Diamond Guy", "King Midas", "Angry Archaeologist");
+    private static final Set<Float> BAT_HEALTH = Set.of(100f, 200f, 400f, 800f);
+    private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
+    private static final Pattern STARS = Pattern.compile("[✯✰✪⭐★✦✧]");
+    private static final Pattern FEL_NAME = Pattern.compile("(?i)\\bFel\\b");
+
     private static Object world;
-    private static long lastTick=Long.MIN_VALUE;
-    private static List<Tracked> cached=List.of();
-    private static final Map<Integer,Tracked> known=new HashMap<>();
-    private static boolean warned;
-    private record Tracked(Object entity,int flags) {}
-    private StarMobWorld() {}
+    private static long lastTick = Long.MIN_VALUE;
+    private static List<Tracked> cached = List.of();
+    private static final Map<Integer, Tracked> known = new HashMap<>();
 
-    private record MethodKey(String name,List<Class<?>> parameters) {}
-    private static final ClassValue<java.util.concurrent.ConcurrentMap<MethodKey,Method>> METHODS=new ClassValue<>() {
-        protected java.util.concurrent.ConcurrentMap<MethodKey,Method> computeValue(Class<?> type){return new java.util.concurrent.ConcurrentHashMap<>();}
-    };
-    private static final ClassValue<java.util.concurrent.ConcurrentMap<String,java.lang.reflect.Field>> FIELDS=new ClassValue<>() {
-        protected java.util.concurrent.ConcurrentMap<String,java.lang.reflect.Field> computeValue(Class<?> type){return new java.util.concurrent.ConcurrentHashMap<>();}
-    };
-    private static final ClassValue<Set<String>> TYPES=new ClassValue<>() {
-        protected Set<String> computeValue(Class<?> type){Set<String> names=new HashSet<>();for(Class<?> c=type;c!=null;c=c.getSuperclass())names.add(c.getSimpleName());return Set.copyOf(names);}
-    };
-    private static Method method(Class<?> type,String name,Class<?>...parameters)throws ReflectiveOperationException {
-        MethodKey key=new MethodKey(name,List.of(parameters));Method found=METHODS.get(type).get(key);
-        if(found==null){found=type.getMethod(name,parameters);METHODS.get(type).put(key,found);}return found;
+    private record Tracked(Entity entity, int flags) {
     }
-    private static java.lang.reflect.Field member(Class<?> type,String name)throws ReflectiveOperationException {
-        var found=FIELDS.get(type).get(name);if(found==null){found=type.getField(name);FIELDS.get(type).put(name,found);}return found;
-    }
-    private static Object call(Object obj,String name)throws ReflectiveOperationException {return method(obj.getClass(),name).invoke(obj);}
 
-    private static Object client()throws ReflectiveOperationException{return method(Class.forName("net.minecraft.client.Minecraft"),"getInstance").invoke(null);}
-    private static Object field(Object obj,String name)throws ReflectiveOperationException{return member(obj.getClass(),name).get(obj);}
-    private static boolean type(Object obj,String simple){return TYPES.get(obj.getClass()).contains(simple);}
-    private static int id(Object obj)throws ReflectiveOperationException{return ((Number)call(obj,"getId")).intValue();}
-    private static String label(Object entity) {
-        try {Object text=call(entity,"getCustomName");if(text==null)text=call(entity,"getName");return text==null?"":FORMATTING.matcher(String.valueOf(call(text,"getString"))).replaceAll("");}
-        catch(ReflectiveOperationException e){return "";}
+    private StarMobWorld() {
     }
-    private static String profile(Object entity) {
-        try {return String.valueOf(call(call(entity,"getGameProfile"),"name"));}catch(ReflectiveOperationException ignored){}
-        try {
-            Object connection=call(client(),"getConnection");
-            Object info=method(connection.getClass(),"getPlayerInfo",UUID.class).invoke(connection,call(entity,"getUUID"));
-            return info==null?"":String.valueOf(call(call(info,"getProfile"),"name"));
-        }catch(ReflectiveOperationException ignored){return "";}
-    }
-    private static boolean alive(Object entity) {
-        try {return type(entity,"LivingEntity")&&!type(entity,"ArmorStand")&&!type(entity,"WitherBoss")
-            &&!Boolean.TRUE.equals(call(entity,"isRemoved"))&&Boolean.TRUE.equals(call(entity,"isAlive"))
-            &&((Number)call(entity,"getHealth")).floatValue()>0&&((Number)field(entity,"deathTime")).intValue()==0;}
-        catch(ReflectiveOperationException e){return false;}
-    }
-    private static boolean valid(Object entity,Object player) {
-        if(entity==null||entity==player||!alive(entity))return false;
-        if(type(entity,"Player")) {
-            try {return !Boolean.TRUE.equals(call(entity,"isInvisible"))&&(((UUID)call(entity,"getUUID")).version()==2||MINIBOSSES.contains(profile(entity)));}
-            catch(ReflectiveOperationException e){return false;}
+
+    public static synchronized void resetIfWorldChanged(Object level) {
+        if (level != world) {
+            world = level;
+            known.clear();
+            cached = List.of();
+            lastTick = Long.MIN_VALUE;
         }
-        return true;
     }
-    private static double position(Object entity,String axis)throws ReflectiveOperationException{return ((Number)call(entity,"get"+axis)).doubleValue();}
-    private static double distanceSq(Object a,Object b)throws ReflectiveOperationException {
-        double x=position(a,"X")-position(b,"X"),y=position(a,"Y")-position(b,"Y"),z=position(a,"Z")-position(b,"Z");return x*x+y*y+z*z;
+
+    /** A name tag changed, so look again on the next frame instead of waiting for the next tick. */
+    public static synchronized void onEntityDataChanged() {
+        lastTick = Long.MIN_VALUE;
     }
-    private static boolean starred(Object stand,String name) {
-        if(name.matches(".*[✯✰✪⭐★✦✧].*"))return true;
-        // Some servers send the gold star as a styled fallback question mark.
-        try {
-            Object text=call(stand,"getCustomName");
-            if(text!=null)for(Object sibling:(Iterable<?>)call(text,"getSiblings")) {
-                Object color=call(call(sibling,"getStyle"),"getColor");
-                if(color!=null&&((Number)call(color,"getValue")).intValue()==0xFFAA00&&"?".equals(call(sibling,"getString")))return true;
+
+    public static void render(LevelRenderContext context) {
+        if (!VisualSettings.get("starMobHighlight") || opacity() == 0 || !SkyblockContext.isDungeon()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        LocalPlayer player = mc.player;
+        if (level == null || player == null) {
+            resetIfWorldChanged(null);
+            return;
+        }
+        int rgb = StarMobRules.color();
+        float[] rgba = {(rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, (float) opacity()};
+        for (Tracked mob : collect(level, player)) {
+            if (enabled(mob) && valid(mob.entity(), player)) {
+                StandaloneBoxes.drawFilledBox(context, mob.entity().getBoundingBox().inflate(0.04), rgba, true);
             }
-        }catch(ReflectiveOperationException ignored){}
-        return false;
+        }
     }
-    private static boolean minibossName(String name){for(String n:MINIBOSSES)if(name.contains(n))return true;return false;}
-    private static int labelFlags(Object entity,String name) {
-        int flags=starred(entity,name)?STAR:0;
-        if(name.matches("(?i).*\\bFel\\b.*"))flags|=FEL;
-        if(minibossName(name))flags|=MINI;
-        return flags;
+
+    private static synchronized List<Tracked> collect(ClientLevel level, LocalPlayer player) {
+        resetIfWorldChanged(level);
+        long tick = level.getGameTime();
+        if (tick == lastTick) {
+            return cached;
+        }
+        lastTick = tick;
+        List<Entity> bodies = new ArrayList<>();
+        List<Entity> stands = new ArrayList<>();
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity == player || entity.distanceToSqr(player) > RANGE_SQ) {
+                continue;
+            }
+            if (entity.getType() == EntityTypes.ARMOR_STAND) {
+                stands.add(entity);
+            } else if (valid(entity, player)) {
+                bodies.add(entity);
+            }
+        }
+        known.entrySet().removeIf(e -> level.getEntity(e.getKey()) != e.getValue().entity()
+                || !valid(e.getValue().entity(), player));
+        for (Entity body : bodies) {
+            int flags = labelFlags(body, plain(body));
+            if (body instanceof Player && MINIBOSSES.contains(profileName(body))) {
+                flags |= MINI;
+            }
+            if (body.getType() == EntityTypes.BAT && body instanceof LivingEntity living
+                    && BAT_HEALTH.contains(living.getMaxHealth())) {
+                flags |= BAT;
+            }
+            mark(body, flags);
+        }
+        for (Entity stand : stands) {
+            String name = plain(stand);
+            int flags = labelFlags(stand, name);
+            if (flags == 0) {
+                continue;
+            }
+            Entity body = underlying(level, stand, bodies, player, name);
+            if (body != null) {
+                if (body.getType() == EntityTypes.ENDERMAN) {
+                    flags |= FEL;
+                }
+                mark(body, flags);
+            }
+        }
+        cached = List.copyOf(known.values());
+        return cached;
     }
-    private static Object underlying(Object stand,Map<Integer,Object> entities,List<Object> bodies,Object player,String name)throws ReflectiveOperationException {
-        int offset=name.toUpperCase(Locale.ROOT).contains("WITHERMANCER")?3:1;
-        Object expected=entities.get(id(stand)-offset);
-        if(valid(expected,player)&&distanceSq(stand,expected)<16)return expected;
-        Object query=call(stand,"getBoundingBox");
-        query=method(query.getClass(),"move",double.class,double.class,double.class).invoke(query,0d,-1d,0d);
-        Object best=null;double bestDistance=Double.POSITIVE_INFINITY;
-        for(Object entity:bodies) {
-            if(!valid(entity,player))continue;
-            Object box=call(entity,"getBoundingBox");
-            if(!Boolean.TRUE.equals(method(query.getClass(),"intersects",query.getClass()).invoke(query,box)))continue;
-            double d=distanceSq(stand,entity);if(d<bestDistance){bestDistance=d;best=entity;}
+
+    private static Entity underlying(ClientLevel level, Entity stand, List<Entity> bodies, LocalPlayer player, String name) {
+        int offset = name.toUpperCase(Locale.ROOT).contains("WITHERMANCER") ? 3 : 1;
+        Entity expected = level.getEntity(stand.getId() - offset);
+        if (valid(expected, player) && stand.distanceToSqr(expected) < 16) {
+            return expected;
+        }
+        AABB below = stand.getBoundingBox().move(0, -1, 0);
+        Entity best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (Entity entity : bodies) {
+            if (!entity.getBoundingBox().intersects(below)) {
+                continue;
+            }
+            double distance = stand.distanceToSqr(entity);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = entity;
+            }
         }
         return best;
     }
-    private static boolean dungeon() {
-        return SkyblockContext.isDungeon();
-    }
-    public static synchronized void resetIfWorldChanged(Object level) {
-        if(level!=world){world=level;known.clear();cached=List.of();lastTick=Long.MIN_VALUE;}
-    }
-    private static synchronized List<Tracked> collect(Object level,Object player)throws ReflectiveOperationException {
-        resetIfWorldChanged(level);
-        long tick=((Number)call(level,"getGameTime")).longValue();
-        if(tick==lastTick)return cached;
-        lastTick=tick;
-        Map<Integer,Object> entities=new HashMap<>();List<Object> bodies=new ArrayList<>(),stands=new ArrayList<>();
-        for(Object entity:(Iterable<?>)call(level,"entitiesForRendering")) {
-            if(entity==player||distanceSq(entity,player)>RANGE_SQ)continue;
-            entities.put(id(entity),entity);
-            if(type(entity,"ArmorStand"))stands.add(entity);else if(valid(entity,player))bodies.add(entity);
+
+    private static void mark(Entity entity, int flags) {
+        if (flags == 0) {
+            return;
         }
-        known.entrySet().removeIf(e->entities.get(e.getKey())!=e.getValue().entity()||!valid(e.getValue().entity(),player));
-        for(Object entity:bodies) {
-            int flags=labelFlags(entity,label(entity));
-            if(type(entity,"Player")&&MINIBOSSES.contains(profile(entity)))flags|=MINI;
-            if(type(entity,"Bat")&&BAT_HEALTH.contains(((Number)call(entity,"getMaxHealth")).floatValue()))flags|=BAT;
-            mark(entity,flags);
+        Tracked prior = known.get(entity.getId());
+        int merged = flags | (prior != null && prior.entity() == entity ? prior.flags() : 0);
+        known.put(entity.getId(), new Tracked(entity, merged));
+    }
+
+    private static boolean valid(Entity entity, LocalPlayer player) {
+        if (!(entity instanceof LivingEntity living) || entity == player || entity.isRemoved() || !living.isAlive()
+                || living.getHealth() <= 0 || living.deathTime > 0
+                || entity.getType() == EntityTypes.ARMOR_STAND || entity.getType() == EntityTypes.WITHER) {
+            return false;
         }
-        for(Object stand:stands) {
-            String name=label(stand);int flags=labelFlags(stand,name);if(flags==0)continue;
-            Object body=underlying(stand,entities,bodies,player,name);
-            if(body!=null) {if(type(body,"Enderman"))flags|=FEL;mark(body,flags);}
+        if (entity instanceof Player) {
+            // Real players have version 4 UUIDs; Hypixel's NPC mobs use version 2.
+            return !entity.isInvisible() && (entity.getUUID().version() == 2 || MINIBOSSES.contains(profileName(entity)));
         }
-        cached=List.copyOf(known.values());return cached;
+        return true;
     }
-    private static void mark(Object entity,int flags)throws ReflectiveOperationException {
-        if(flags==0)return;int id=id(entity);Tracked prior=known.get(id);
-        known.put(id,new Tracked(entity,flags|(prior!=null&&prior.entity()==entity?prior.flags():0)));
-    }
-    private static boolean enabled(Tracked mob) {
-        int f=mob.flags();
-        // Dedicated toggles win even if a miniboss/Fel also carries a star.
-        if((f&MINI)!=0)return AddonOptions.yes("starMiniboss");
-        if((f&FEL)!=0)return AddonOptions.yes("starFel");
-        if((f&BAT)!=0)return AddonOptions.yes("starBat");
-        return (f&STAR)!=0&&AddonOptions.yes("starStarred");
-    }
-    public static synchronized void onEntityDataChanged() {
-        lastTick=Long.MIN_VALUE;
-    }
-    private static double opacity(){double value=AddonOptions.decimal("starOpacity",0.25);return Double.isFinite(value)?Math.max(0,Math.min(1,value)):0.25;}
-    private static boolean visible(Object camera,Object box) {
-        if(!OPTIMIZED)return true;
-        try {
-            Object frustum=field(camera,"cullFrustum");
-            return frustum==null||Boolean.TRUE.equals(method(frustum.getClass(),"isVisible",box.getClass()).invoke(frustum,box));
-        }catch(ReflectiveOperationException e){return true;}
-    }
-    public static void render(LevelRenderContext context) {
-        if(!VisualSettings.get("starMobHighlight")||opacity()==0||!dungeon())return;
-        try {
-            Object mc=client(),level=field(mc,"level"),player=field(mc,"player");
-            if(level==null||player==null){resetIfWorldChanged(null);return;}
-            Object camera=field(call(context,"levelState"),"cameraRenderState");
-            int rgb=StarMobRules.color();
-            float[] rgba={(rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f,(float)opacity()};
-            for(Tracked mob:collect(level,player)) {
-                if(!enabled(mob)||!valid(mob.entity(),player))continue;
-                AABB box=((AABB)call(mob.entity(),"getBoundingBox")).inflate(0.04d);
-                if(!visible(camera,box))continue;
-                StandaloneBoxes.drawFilledBox(context,box,rgba,true);
+
+    private static int labelFlags(Entity entity, String name) {
+        int flags = starred(entity, name) ? STAR : 0;
+        if (FEL_NAME.matcher(name).find()) {
+            flags |= FEL;
+        }
+        for (String miniboss : MINIBOSSES) {
+            if (name.contains(miniboss)) {
+                flags |= MINI;
+                break;
             }
-        }catch(ReflectiveOperationException e){warn(e);}
+        }
+        return flags;
     }
-    private static void warn(Exception e){if(!warned){warned=true;System.err.println("[hael9] Star Mob Highlight: "+e);}}
+
+    private static boolean starred(Entity entity, String name) {
+        if (STARS.matcher(name).find()) {
+            return true;
+        }
+        // Without the right font the gold star can arrive as a gold "?".
+        Component custom = entity.getCustomName();
+        if (custom != null) {
+            for (Component part : custom.getSiblings()) {
+                TextColor color = part.getStyle().getColor();
+                if (color != null && color.getValue() == 0xFFAA00 && "?".equals(part.getString())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String plain(Entity entity) {
+        Component text = entity.getCustomName();
+        if (text == null) {
+            text = entity.getName();
+        }
+        return FORMATTING.matcher(text.getString()).replaceAll("");
+    }
+
+    private static String profileName(Entity entity) {
+        if (entity instanceof Player player) {
+            return player.getGameProfile().name();
+        }
+        var connection = Minecraft.getInstance().getConnection();
+        PlayerInfo info = connection == null ? null : connection.getPlayerInfo(entity.getUUID());
+        return info == null ? "" : info.getProfile().name();
+    }
+
+    private static boolean enabled(Tracked mob) {
+        int f = mob.flags();
+        // Dedicated toggles win even if a miniboss or Fel also carries a star.
+        if ((f & MINI) != 0) {
+            return AddonOptions.yes("starMiniboss");
+        }
+        if ((f & FEL) != 0) {
+            return AddonOptions.yes("starFel");
+        }
+        if ((f & BAT) != 0) {
+            return AddonOptions.yes("starBat");
+        }
+        return (f & STAR) != 0 && AddonOptions.yes("starStarred");
+    }
+
+    private static double opacity() {
+        double value = AddonOptions.decimal("starOpacity", 0.25);
+        return Double.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.25;
+    }
 }
