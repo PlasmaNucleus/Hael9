@@ -37,9 +37,8 @@ public final class RoomNotice {
             else if(secrets==0&&AddonOptions.yes("alertClear"))show("Cleared");
         }
     }
-    private static void show(String text){message=text;ticks=AddonOptions.num("alertDuration",10,1,1200);expiresAt=System.nanoTime()+ticks*50_000_000L;}
+    private static void show(String text){message=text;ticks=AddonOptions.num("alertDuration",40,5,1200);expiresAt=System.nanoTime()+ticks*50_000_000L;}
     public static synchronized void tick(){if(!VisualSettings.get("roomAlerts"))clearMessage();else if(ticks>0)ticks--;}
     public static String message(){return VisualSettings.get("roomAlerts")&&ticks>0&&System.nanoTime()<expiresAt?message:"";}
-    public static boolean polychromatic(){return true;}
     public static int remaining(){return message().isEmpty()?0:ticks;}
 }
