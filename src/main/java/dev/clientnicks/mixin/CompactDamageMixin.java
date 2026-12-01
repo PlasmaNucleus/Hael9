@@ -1,7 +1,6 @@
 package dev.clientnicks.mixin;
 
 import dev.clientnicks.ColoredDamageHelper;
-import dev.clientnicks.DamageSplashHelper;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,7 +46,6 @@ public abstract class CompactDamageMixin {
 
     @Inject(method={"extractNameTags(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V"}, at=@At(value="RETURN"), require=0)
     private void hael9$compact(LivingEntity livingEntity, LivingEntityRenderState livingEntityRenderState, float f, CallbackInfo callbackInfo) {
-        DamageSplashHelper.apply(livingEntity, livingEntityRenderState);
         ColoredDamageHelper.apply(livingEntity, livingEntityRenderState);
     }
 }

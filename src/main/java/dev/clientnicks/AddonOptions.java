@@ -1,12 +1,5 @@
 package dev.clientnicks;
 
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
-import java.nio.file.Path;
-import java.nio.file.attribute.FileAttribute;
 import java.util.Map;
 import java.util.Properties;
 
@@ -19,30 +12,12 @@ public final class AddonOptions {
     private AddonOptions() {
     }
 
-    private static Path path() {
-        try {
-            Class<?> clazz = Class.forName("net.fabricmc.loader.api.FabricLoader");
-            return ((Path)clazz.getMethod("getConfigDir", new Class[0]).invoke(clazz.getMethod("getInstance", new Class[0]).invoke(null, new Object[0]), new Object[0])).resolve("hael9-extended.properties");
-        }
-        catch (Throwable throwable) {
-            return Path.of("config", "hael9-extended.properties");
-        }
-    }
-
     private static synchronized void load() {
         if (loaded) {
             return;
         }
         loaded = true;
-        Path path = AddonOptions.path();
-        if (Files.isRegularFile(path, new LinkOption[0])) {
-            try (InputStream inputStream = Files.newInputStream(path, new OpenOption[0]);){
-                PROPS.load(inputStream);
-            }
-            catch (Exception exception) {
-                System.err.println("[hael9] Extended settings: " + String.valueOf(exception));
-            }
-        }
+        PROPS.putAll(Hael9Config.section(Hael9Config.EXTENDED));
     }
 
     public static synchronized String get(String string) {
@@ -99,15 +74,7 @@ public final class AddonOptions {
             return;
         }
         PROPS.setProperty(string, string2);
-        try {
-            Files.createDirectories(AddonOptions.path().getParent(), new FileAttribute[0]);
-            try (OutputStream outputStream = Files.newOutputStream(AddonOptions.path(), new OpenOption[0]);){
-                PROPS.store(outputStream, "hael9 extended options");
-            }
-        }
-        catch (Exception exception) {
-            System.err.println("[hael9] Could not save " + string + ": " + String.valueOf(exception));
-        }
+        Hael9Config.saveSection(Hael9Config.EXTENDED, PROPS);
     }
 
     public static String[] keys(String string) {

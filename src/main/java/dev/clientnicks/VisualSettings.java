@@ -5,15 +5,6 @@ import dev.clientnicks.HellstormTimer;
 import dev.clientnicks.NickEntry;
 import dev.clientnicks.NickManager;
 import dev.clientnicks.PeekKeyNames;
-import java.io.BufferedWriter;
-import java.io.Reader;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.FileAttribute;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Properties;
@@ -36,28 +27,8 @@ public final class VisualSettings {
     private VisualSettings() {
     }
 
-    private static Path file() {
-        try {
-            Class<?> clazz = Class.forName("net.fabricmc.loader.api.FabricLoader");
-            Object object = clazz.getMethod("getInstance", new Class[0]).invoke(null, new Object[0]);
-            return ((Path)clazz.getMethod("getConfigDir", new Class[0]).invoke(object, new Object[0])).resolve("hael9-visuals.properties");
-        }
-        catch (Throwable throwable) {
-            return Path.of("config", "hael9-visuals.properties");
-        }
-    }
-
     public static synchronized void load() {
-        Properties properties = new Properties();
-        Path path = VisualSettings.file();
-        if (Files.isRegularFile(path, new LinkOption[0])) {
-            try (Reader reader = Files.newBufferedReader(path)){
-                properties.load(reader);
-            }
-            catch (Exception exception) {
-                System.err.println("[hael9] Could not read config: " + String.valueOf(exception));
-            }
-        }
+        Properties properties = Hael9Config.section(Hael9Config.VISUALS);
         displayNamesEnabled = Boolean.parseBoolean(properties.getProperty("displayNamesEnabled", "true"));
         polychromaticEnabled = Boolean.parseBoolean(properties.getProperty("polychromaticEnabled", "true"));
         noHandSwayEnabled = Boolean.parseBoolean(properties.getProperty("noHandSwayEnabled", "false"));
@@ -88,7 +59,7 @@ public final class VisualSettings {
         catch (NumberFormatException numberFormatException) {
             peekKey = 1073742050;
         }
-        if (!Files.exists(path, new LinkOption[0])) {
+        if (properties.isEmpty()) {
             VisualSettings.save();
         }
     }
@@ -231,8 +202,6 @@ public final class VisualSettings {
     }
 
     private static synchronized void save() {
-        Path path = VisualSettings.file();
-        Path path2 = path.resolveSibling(String.valueOf(path.getFileName()) + ".tmp");
         Properties properties = new Properties();
         properties.setProperty("displayNamesEnabled", String.valueOf(displayNamesEnabled));
         properties.setProperty("polychromaticEnabled", String.valueOf(polychromaticEnabled));
@@ -249,21 +218,7 @@ public final class VisualSettings {
         properties.setProperty("hidePlayers.distance", String.valueOf(playerDistance));
         properties.setProperty("hidePlayers.hitboxScale", String.valueOf(hitboxScale));
         properties.setProperty("peekChat.key", String.valueOf(peekKey));
-        try {
-            Files.createDirectories(path.getParent(), new FileAttribute[0]);
-            try (BufferedWriter bufferedWriter = Files.newBufferedWriter(path2, new OpenOption[0]);){
-                properties.store(bufferedWriter, "hael9 1.1.1 settings - all client-side");
-            }
-            try {
-                Files.move(path2, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            }
-            catch (AtomicMoveNotSupportedException atomicMoveNotSupportedException) {
-                Files.move(path2, path, StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
-        catch (Exception exception) {
-            System.err.println("[hael9] Could not save config: " + String.valueOf(exception));
-        }
+        Hael9Config.saveSection(Hael9Config.VISUALS, properties);
     }
 
     static {

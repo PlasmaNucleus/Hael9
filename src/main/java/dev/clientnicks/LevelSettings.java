@@ -1,15 +1,7 @@
 package dev.clientnicks;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
-import java.nio.file.Path;
-import java.nio.file.attribute.FileAttribute;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Properties;
@@ -32,35 +24,14 @@ public final class LevelSettings {
     private LevelSettings() {
     }
 
-    private static Path configFile() {
-        try {
-            Class<?> clazz = Class.forName("net.fabricmc.loader.api.FabricLoader");
-            Object object = clazz.getMethod("getInstance", new Class[0]).invoke(null, new Object[0]);
-            Path path = (Path)clazz.getMethod("getConfigDir", new Class[0]).invoke(object, new Object[0]);
-            return path.resolve("clientnicks-level-visibility.properties");
-        }
-        catch (Throwable throwable) {
-            return Path.of("config", "clientnicks-level-visibility.properties");
-        }
-    }
-
     public static synchronized void load() {
-        Path path = LevelSettings.configFile();
-        Properties properties = new Properties();
-        if (Files.isRegularFile(path, new LinkOption[0])) {
-            try (BufferedReader bufferedReader = Files.newBufferedReader(path, StandardCharsets.UTF_8);){
-                properties.load(bufferedReader);
-            }
-            catch (Exception exception) {
-                System.err.println("[hael9] Could not load level visibility config: " + String.valueOf(exception));
-            }
-        }
+        Properties properties = Hael9Config.section(Hael9Config.LEVELS);
         hideChat = Boolean.parseBoolean(properties.getProperty("hideChat", "false"));
         hideTab = Boolean.parseBoolean(properties.getProperty("hideTab", "false"));
         hideNametag = Boolean.parseBoolean(properties.getProperty("hideNametag", "false"));
         showOwnNametag = Boolean.parseBoolean(properties.getProperty("showOwnNametag", "false"));
         hideNametagBackground = Boolean.parseBoolean(properties.getProperty("hideNametagBackground", "false"));
-        if (!Files.exists(path, new LinkOption[0])) {
+        if (properties.isEmpty()) {
             LevelSettings.save();
         }
     }
@@ -91,22 +62,13 @@ public final class LevelSettings {
     }
 
     private static synchronized void save() {
-        Path path = LevelSettings.configFile();
         Properties properties = new Properties();
         properties.setProperty("hideChat", Boolean.toString(hideChat));
         properties.setProperty("hideTab", Boolean.toString(hideTab));
         properties.setProperty("hideNametag", Boolean.toString(hideNametag));
         properties.setProperty("showOwnNametag", Boolean.toString(showOwnNametag));
         properties.setProperty("hideNametagBackground", Boolean.toString(hideNametagBackground));
-        try {
-            Files.createDirectories(path.getParent(), new FileAttribute[0]);
-            try (BufferedWriter bufferedWriter = Files.newBufferedWriter(path, StandardCharsets.UTF_8, new OpenOption[0]);){
-                properties.store(bufferedWriter, "hael9 - display / level / nametag settings");
-            }
-        }
-        catch (Exception exception) {
-            System.err.println("[hael9] Could not save level visibility config: " + String.valueOf(exception));
-        }
+        Hael9Config.saveSection(Hael9Config.LEVELS, properties);
     }
 
     public static void beginChat() {
