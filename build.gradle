@@ -42,7 +42,7 @@ tasks.register('probeApi') {
     dependsOn 'compileJava'
     doLast {
         def cp = sourceSets.main.compileClasspath.files.findAll { it.name.endsWith('.jar') }
-        def mc = cp.findAll { it.name.contains('minecraft-merged') }
+        def mc = cp.findAll { it.name.contains('minecraft') }
         println "::notice title=probe-jars::" + mc.collect { it.name }.join(' | ')
         def names = []
         mc.each { jar ->
@@ -56,10 +56,12 @@ tasks.register('probeApi') {
         println "::notice title=probe-classes::" + names.join(' ')
         def targets = ['com.mojang.blaze3d.platform.Window', 'net.minecraft.world.item.MapItem', 'net.minecraft.world.level.saveddata.maps.MapItemSavedData', 'net.minecraft.client.multiplayer.ClientPacketListener']
         targets.each { t ->
-            def javap = new File(System.getProperty('java.home'), 'bin/javap').path
-            def proc = new ProcessBuilder(javap, '-public', '-cp', cp.join(File.pathSeparator), t).redirectErrorStream(true).start()
-            def out = proc.inputStream.text
-            proc.waitFor()
+            def out = new ByteArrayOutputStream()
+            exec {
+                commandLine 'javap', '-public', '-cp', cp.join(File.pathSeparator), t
+                standardOutput = out
+                ignoreExitValue = true
+            }
             def text = out.toString().readLines().findAll { it.contains('(') || it.contains('class') || it.contains(';') }
             if (t.endsWith('ClientPacketListener')) text = text.findAll { it.contains('handleSetEntityData') || it.contains('class') }
             println "::notice title=probe-" + t.tokenize('.').last() + "::" + text.join('%0A')
