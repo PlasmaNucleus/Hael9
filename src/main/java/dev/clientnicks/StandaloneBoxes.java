@@ -2,7 +2,7 @@ package dev.clientnicks;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.clientnicks.vendor.blade.RenderLayers;
+import dev.clientnicks.render.WorldRenderTypes;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +27,7 @@ public final class StandaloneBoxes {
             return;
         }
         PoseStack stack = StandaloneBoxes.cameraRelativePose(context, 0.0, 0.0, 0.0);
-        context.submitNodeCollector().submitCustomGeometry(stack, throughWalls ? RenderLayers.FILLED_ESP : RenderLayers.FILLED, (pose, consumer) -> StandaloneBoxes.fillBox(pose.pose(), consumer, box, rgba));
+        context.submitNodeCollector().submitCustomGeometry(stack, throughWalls ? WorldRenderTypes.BOX_XRAY : WorldRenderTypes.BOX, (pose, consumer) -> StandaloneBoxes.fillBox(pose.pose(), consumer, box, rgba));
         stack.popPose();
     }
 

@@ -10,12 +10,6 @@ loom {
     accessWidenerPath = file('src/main/resources/hael9.classtweaker')
 }
 
-// The released Blade helper has optional Blade and Practical HUD signatures.
-sourceSets {
-    optionalApi { java.srcDir 'src/compileOnly/java' }
-    main { compileClasspath += sourceSets.optionalApi.output }
-}
-
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
