@@ -1,317 +1,175 @@
 package dev.clientnicks;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.minecraft.world.phys.Vec3;
-
-import dev.clientnicks.AddonOptions;
-import dev.clientnicks.MageInputGate;
-import dev.clientnicks.VisualSettings;
 import java.awt.Color;
-import java.lang.reflect.Method;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.world.phys.Vec3;
 
+/**
+ * Turns the firework particles of a Mage beam into one solid line.
+ *
+ * <p>The server sends a beam's particles within a tick or two, spaced about half a block apart
+ * along a straight line. Particles are grouped into a beam while they keep arriving on consecutive
+ * ticks, stay on the line, and continue from its end. Other firework particles, such as the trail
+ * of the Mage sheep, arrive spread over many ticks, so they only ever form short groups, and
+ * those are not drawn.
+ */
 public final class MageBeamTracks {
-    private static final ArrayList<Beam> beams = new ArrayList();
+    /** Ticks after its first particle during which a beam still accepts more. */
+    private static final int BUILD_TICKS = 2;
+    private static final int MIN_POINTS = 6;
+    private static final double MIN_LENGTH = 3.0;
+    private static final double MAX_LENGTH = 60.0;
+    /** Largest gap between neighbouring particles of one beam, squared. */
+    private static final double STEP_SQ = 1.0;
+    private static final int MAX_BEAMS = 512;
+
+    private static final List<Beam> beams = new ArrayList<>();
     private static long ticks;
     private static Object world;
-    private static boolean warned;
-    private static long lastWorldTick;
-    private static volatile List<Point> sheepLocations;
-    private static final ArrayDeque<SheepTrace> sheepTrail;
 
     private MageBeamTracks() {
     }
 
-    private static void trackSheepSpawn(Object object) {
-        if (!object.getClass().getName().endsWith("ClientboundAddEntityPacket")) {
+    /** Called from the network thread for every incoming packet. */
+    public static synchronized void onParticlePacket(Object packet) {
+        if (!(packet instanceof ClientboundLevelParticlesPacket particles) || !VisualSettings.get("mageBeam")
+                || particles.particle().getType() != ParticleTypes.FIREWORK) {
             return;
         }
-        try {
-            Object object2 = object.getClass().getMethod("getType", new Class[0]).invoke(object, new Object[0]);
-            Object object3 = Class.forName("net.minecraft.world.entity.EntityTypes").getField("SHEEP").get(null);
-            if (object2 == object3) {
-                Point point = new Point(MageBeamTracks.number(object, "getX"), MageBeamTracks.number(object, "getY"), MageBeamTracks.number(object, "getZ"));
-                sheepTrail.addLast(new SheepTrace(point, ticks));
-                MageBeamTracks.trimSheep();
+        Vec3 point = new Vec3(particles.x(), particles.y(), particles.z());
+        Beam best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (Beam beam : beams) {
+            if (beam.contains(point)) {
+                return; // Hypixel sends each beam twice.
             }
-        }
-        catch (Throwable throwable) {
-            // empty catch block
-        }
-    }
-
-    private static void trimSheep() {
-        while (!(sheepTrail.isEmpty() || ticks - MageBeamTracks.sheepTrail.peekFirst().seen <= 35L && sheepTrail.size() <= 200)) {
-            sheepTrail.pollFirst();
-        }
-    }
-
-    private static boolean fromSheep(Point point) {
-        for (Point record : sheepLocations) {
-            if (!(record.distance2(point) < 10.0)) continue;
-            return true;
-        }
-        for (SheepTrace sheepTrace : sheepTrail) {
-            if (!(sheepTrace.pos.distance2(point) < 11.0)) continue;
-            return true;
-        }
-        return false;
-    }
-
-    private static int duration() {
-        return AddonOptions.num("beamDuration", 50, 1, 1200);
-    }
-
-    private static boolean firework(Object object) throws Exception {
-        Object object2;
-        if (!object.getClass().getName().endsWith("ClientboundLevelParticlesPacket")) {
-            return false;
-        }
-        Object object3 = object.getClass().getMethod("particle", new Class[0]).invoke(object, new Object[0]);
-        Object object4 = object3.getClass().getMethod("getType", new Class[0]).invoke(object3, new Object[0]);
-        return object4 == (object2 = Class.forName("net.minecraft.core.particles.ParticleTypes").getField("FIREWORK").get(null));
-    }
-
-    public static synchronized void onParticlePacket(Object object) {
-        block9: {
-            if (!VisualSettings.get("mageBeam") || object == null) {
-                return;
-            }
-            try {
-                MageBeamTracks.trackSheepSpawn(object);
-                if (!MageBeamTracks.firework(object) || !MageInputGate.allowBeamParticle()) {
-                    return;
-                }
-                Point point = new Point(MageBeamTracks.number(object, "x"), MageBeamTracks.number(object, "y"), MageBeamTracks.number(object, "z"));
-                if (MageBeamTracks.fromSheep(point)) {
-                    return;
-                }
-                Beam beam = null;
-                double d = Double.POSITIVE_INFINITY;
-                boolean bl = AddonOptions.yes("beamRainbow");
-                for (Beam beam2 : beams) {
-                    double d2;
-                    if (!(bl ? beam2.fitsRainbow(point, ticks) : beam2.fits(point, ticks)) || !((d2 = beam2.last().distance2(point)) < d)) continue;
-                    d = d2;
-                    beam = beam2;
-                }
-                if (beam != null) {
-                    beam.add(point, ticks);
-                } else {
-                    if (beams.size() >= 48) {
-                        beams.remove(0);
-                    }
-                    beams.add(new Beam(point, ticks, MageBeamTracks.duration()));
+            if (beam.accepts(point, ticks)) {
+                double distance = beam.last().distanceToSqr(point);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = beam;
                 }
             }
-            catch (Throwable throwable) {
-                if (warned) break block9;
-                warned = true;
-                System.err.println("[hael9] Mage beam packet: " + String.valueOf(throwable));
+        }
+        if (best != null) {
+            best.add(point, ticks);
+            return;
+        }
+        if (beams.size() >= MAX_BEAMS) {
+            beams.removeIf(beam -> ticks >= beam.expiry);
+            if (beams.size() >= MAX_BEAMS) {
+                beams.remove(0);
             }
         }
-    }
-
-    private static double number(Object object, String string) throws Exception {
-        return ((Number)object.getClass().getMethod(string, new Class[0]).invoke(object, new Object[0])).doubleValue();
+        beams.add(new Beam(point, ticks, ticks + duration()));
     }
 
     public static synchronized void tick() {
-        block10: {
-            try {
-                Object object = Class.forName("net.minecraft.client.Minecraft").getMethod("getInstance", new Class[0]).invoke(null, new Object[0]);
-                Object object2 = object.getClass().getField("level").get(object);
-                if (object2 != world) {
-                    world = object2;
-                    beams.clear();
-                    lastWorldTick = Long.MIN_VALUE;
-                    sheepLocations = List.of();
-                    sheepTrail.clear();
-                    MageInputGate.reset();
-                }
-                if (object2 == null) {
-                    return;
-                }
-                long l = ((Number)object2.getClass().getMethod("getGameTime", new Class[0]).invoke(object2, new Object[0])).longValue();
-                if (l == lastWorldTick) {
-                    return;
-                }
-                lastWorldTick = l;
-                beams.removeIf(beam -> ticks >= beam.expiry);
-                MageBeamTracks.trimSheep();
-                if (++ticks % 2L != 0L) break block10;
-                ArrayList<Point> arrayList = new ArrayList<Point>();
-                Object object3 = object2.getClass().getMethod("entitiesForRendering", new Class[0]).invoke(object2, new Object[0]);
-                if (object3 instanceof Iterable) {
-                    Iterable iterable = (Iterable)object3;
-                    for (Object t : iterable) {
-                        if (t.getClass().getName().endsWith(".Sheep")) {
-                            try {
-                                Point point = new Point(MageBeamTracks.number(t, "getX"), MageBeamTracks.number(t, "getY"), MageBeamTracks.number(t, "getZ"));
-                                arrayList.add(point);
-                                sheepTrail.addLast(new SheepTrace(point, ticks));
-                            }
-                            catch (Throwable throwable) {
-                                // empty catch block
-                            }
-                        }
-                        if (arrayList.size() < 64) continue;
-                        break;
-                    }
-                }
-                sheepLocations = List.copyOf(arrayList);
-            }
-            catch (Throwable throwable) {
-                ++ticks;
-                beams.removeIf(beam -> ticks >= beam.expiry);
-            }
+        Object level = Minecraft.getInstance().level;
+        if (level != world) {
+            world = level;
+            beams.clear();
         }
-    }
-
-    public static synchronized int size() {
-        int n = 0;
-        for (Beam beam : beams) {
-            if (beam.points.size() < 2 || ticks > beam.expiry) continue;
-            ++n;
-        }
-        return n;
+        ++ticks;
+        beams.removeIf(beam -> ticks >= beam.expiry);
     }
 
     public static synchronized void clear() {
         beams.clear();
     }
 
-    public static synchronized void render(LevelRenderContext object) {
-        block5: {
-            if (!VisualSettings.get("mageBeam") || object == null) {
-                return;
-            }
-            try {
-                int color = MageBeamTracks.beamColor();
-                float[] rgba = new float[]{(color >> 16 & 0xFF) / 255.0f, (color >> 8 & 0xFF) / 255.0f, (color & 0xFF) / 255.0f, 1.0f};
-                float width = AddonOptions.num("beamWidth", 3, 1, 10);
-                for (Beam beam : beams) {
-                    if (beam.points.size() < 2 || ticks >= beam.expiry) continue;
-                    Point first = beam.first();
-                    Point last = beam.last();
-                    if (first.distance2(last) > 60.0 * 60.0) continue;
-                    StandaloneBoxes.drawLine(object, new Vec3(first.x, first.y, first.z), new Vec3(last.x, last.y, last.z), rgba, width);
-                }
-            }
-            catch (Throwable throwable) {
-                if (warned) break block5;
-                warned = true;
-                System.err.println("[hael9] Mage beam Fabric renderer: " + String.valueOf(throwable));
+    public static synchronized int size() {
+        int count = 0;
+        for (Beam beam : beams) {
+            if (beam.drawable() && ticks < beam.expiry) {
+                ++count;
             }
         }
+        return count;
+    }
+
+    public static synchronized void render(LevelRenderContext context) {
+        if (!VisualSettings.get("mageBeam") || context == null) {
+            return;
+        }
+        int color = beamColor();
+        float[] rgba = {(color >> 16 & 0xFF) / 255.0f, (color >> 8 & 0xFF) / 255.0f, (color & 0xFF) / 255.0f, 1.0f};
+        float width = AddonOptions.num("beamWidth", 3, 1, 10);
+        for (Beam beam : beams) {
+            if (beam.drawable() && ticks < beam.expiry) {
+                StandaloneBoxes.drawLine(context, beam.first(), beam.last(), rgba, width);
+            }
+        }
+    }
+
+    private static int duration() {
+        return AddonOptions.num("beamDuration", 50, 1, 1200);
     }
 
     private static int beamColor() {
-        return AddonOptions.yes("beamRainbow") ? 0xFF000000 | Color.HSBtoRGB((float)(System.currentTimeMillis() % 3300L) / 3300.0f, 0.8f, 1.0f) : AddonOptions.color("beamColor", -1);
-    }
-
-    static {
-        lastWorldTick = Long.MIN_VALUE;
-        sheepLocations = List.of();
-        sheepTrail = new ArrayDeque();
-    }
-
-    private record Point(double x, double y, double z) {
-        double distance2(Point point) {
-            double d = this.x - point.x;
-            double d2 = this.y - point.y;
-            double d3 = this.z - point.z;
-            return d * d + d2 * d2 + d3 * d3;
-        }
-    }
-
-    private record SheepTrace(Point pos, long seen) {
+        return AddonOptions.yes("beamRainbow")
+                ? 0xFF000000 | Color.HSBtoRGB((System.currentTimeMillis() % 3300L) / 3300.0f, 0.8f, 1.0f)
+                : AddonOptions.color("beamColor", -1);
     }
 
     private static final class Beam {
-        final ArrayList<Point> points = new ArrayList();
-        long touched;
-        long expiry;
+        private final List<Vec3> points = new ArrayList<>();
+        private final long created;
+        private final long expiry;
+        private long touched;
 
-        Beam(Point point, long l, int n) {
-            this.points.add(point);
-            this.touched = l;
-            this.expiry = l + (long)n;
+        Beam(Vec3 point, long tick, long expiry) {
+            points.add(point);
+            created = tick;
+            touched = tick;
+            this.expiry = expiry;
         }
 
-        Point first() {
-            return this.points.get(0);
+        Vec3 first() {
+            return points.get(0);
         }
 
-        Point last() {
-            return this.points.get(this.points.size() - 1);
+        Vec3 last() {
+            return points.get(points.size() - 1);
         }
 
-        boolean fits(Point point, long l) {
-            if (l - this.touched > 1L || this.points.size() > 128) {
+        boolean contains(Vec3 point) {
+            for (Vec3 p : points) {
+                if (p.distanceToSqr(point) < 1.0E-6) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        boolean accepts(Vec3 point, long tick) {
+            if (tick - created > BUILD_TICKS || tick - touched > 1 || last().distanceToSqr(point) > STEP_SQ) {
                 return false;
             }
-            Point point2 = this.last();
-            if (point2.distance2(point) < 1.0E-5) {
+            if (points.size() < 2) {
                 return true;
             }
-            if (this.points.size() < 2) {
-                return point2.distance2(point) < 0.25;
-            }
-            Point point3 = this.first();
-            double d = point2.x - point3.x;
-            double d2 = point2.y - point3.y;
-            double d3 = point2.z - point3.z;
-            double d4 = point.x - point2.x;
-            double d5 = point.y - point2.y;
-            double d6 = point.z - point2.z;
-            double d7 = Math.sqrt(d * d + d2 * d2 + d3 * d3);
-            double d8 = Math.sqrt(d4 * d4 + d5 * d5 + d6 * d6);
-            return d7 < 1.0E-5 || point2.distance2(point) < 0.25 && d8 > 0.0 && Math.abs((d * d4 + d2 * d5 + d3 * d6) / (d7 * d8)) > 0.99;
+            Vec3 direction = last().subtract(first()).normalize();
+            Vec3 step = point.subtract(last()).normalize();
+            return direction.dot(step) > 0.99;
         }
 
-        boolean fitsRainbow(Point point, long l) {
-            if (!this.fits(point, l)) {
-                return false;
-            }
-            if (this.points.size() < 2) {
-                return true;
-            }
-            Point point2 = this.first();
-            Point point3 = this.last();
-            double d = point3.x - point2.x;
-            double d2 = point3.y - point2.y;
-            double d3 = point3.z - point2.z;
-            double d4 = point.x - point3.x;
-            double d5 = point.y - point3.y;
-            double d6 = point.z - point3.z;
-            double d7 = d * d + d2 * d2 + d3 * d3;
-            double d8 = d4 * d4 + d5 * d5 + d6 * d6;
-            if (d8 < 1.0E-6) {
-                return true;
-            }
-            if (d7 < 1.0E-6) {
-                return true;
-            }
-            double d9 = d * d4 + d2 * d5 + d3 * d6;
-            if (d9 <= 0.0 || d9 * d9 < 0.990025 * d7 * d8) {
-                return false;
-            }
-            double d10 = ((point.x - point2.x) * d + (point.y - point2.y) * d2 + (point.z - point2.z) * d3) / d7;
-            double d11 = point.x - point2.x - d10 * d;
-            double d12 = point.y - point2.y - d10 * d2;
-            double d13 = point.z - point2.z - d10 * d3;
-            return d11 * d11 + d12 * d12 + d13 * d13 < 0.025;
+        void add(Vec3 point, long tick) {
+            points.add(point);
+            touched = tick;
         }
 
-        void add(Point point, long l) {
-            if (this.last().distance2(point) > 1.0E-5) {
-                this.points.add(point);
+        boolean drawable() {
+            if (points.size() < MIN_POINTS) {
+                return false;
             }
-            this.touched = l;
+            double length = first().distanceTo(last());
+            return length >= MIN_LENGTH && length <= MAX_LENGTH;
         }
     }
 }
-
