@@ -159,7 +159,7 @@ extends Screen {
             case "hidePlayers": {
                 boolean bl = !this.enabled(string);
                 VisualSettings.set(string, bl);
-                if (!bl || VisualSettings.get("hidePlayersDistance") || VisualSettings.get("hidePlayersDistance")) break;
+                if (!bl || VisualSettings.get("hidePlayersDistance")) break;
                 VisualSettings.set("hidePlayersDistance", true);
                 break;
             }
@@ -174,6 +174,11 @@ extends Screen {
             case "customNames", "polychromatic", "skyblockLevels", "nametagTweaks", "hidePlayers", "renderOptimizer", "hotbarSize", "itemAnimations", "peekChat", "wardrobeKeybinds", "commandKeybinds", "loadoutKeybinds" -> true;
             default -> ScreenExtras.hasOptions(string);
         };
+    }
+
+    /** The menu always shows its four columns; drawing and scrolling must agree on this. */
+    private static int columns() {
+        return 4;
     }
 
     private int top() {
@@ -297,10 +302,6 @@ extends Screen {
                 n3 = ScreenExtras.distanceControl(this, guiGraphicsExtractor, n, n2, n3, n4, "Distance", "distance", VisualSettings.playerDistance(), 1.0f, 64.0f);
                 break;
             }
-            default: {
-                n3 = this.adjust(guiGraphicsExtractor, n, n2, n3, n4, "Size", String.format(Locale.ROOT, "%.2fx", Float.valueOf(VisualSettings.value("hotbarScale", 1.0f))), "hotbarScale-", "hotbarScale+");
-                break;
-            }
             case "itemAnimations": {
                 n3 = this.adjust(guiGraphicsExtractor, n, n2, n3, n4, "Scale", String.format(Locale.ROOT, "%.2f", Float.valueOf(VisualSettings.value("itemScale", 1.0f))), "itemScale-", "itemScale+");
                 n3 = this.adjust(guiGraphicsExtractor, n, n2, n3, n4, "Height", String.format(Locale.ROOT, "%.2f", Float.valueOf(VisualSettings.value("itemHeight", 0.0f))), "itemHeight-", "itemHeight+");
@@ -363,8 +364,7 @@ extends Screen {
             this.text(guiGraphicsExtractor, string2, n7, 12, 0xFF000000 | Rainbow.color(l, NickManager.speed, NickManager.saturation, n6 * 7, 0));
             n7 += this.font.width(string2);
         }
-        n6 = this.width >= 0 ? 1 : 0;
-        int n8 = n6 != 0 ? 4 : 3;
+        int n8 = VisualsScreen.columns();
         int n9 = 8;
         int n10 = 7;
         int n11 = (this.width - n9 * 2 - n10 * (n8 - 1)) / n8;
@@ -595,7 +595,7 @@ extends Screen {
 
     @Override
     public boolean mouseScrolled(double d, double d2, double d3, double d4) {
-        int n = this.width >= 570 ? 4 : 3;
+        int n = VisualsScreen.columns();
         int n2 = (this.width - 16 - 7 * (n - 1)) / n;
         for (int i = 0; i < n; ++i) {
             int n3 = 8 + i * (n2 + 7);

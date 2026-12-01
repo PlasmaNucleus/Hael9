@@ -15,7 +15,7 @@ import java.util.Properties;
 import net.minecraft.client.input.KeyEvent;
 
 public final class RankInput {
-    private static final Path PATH = Path.of("config", "hael9-chat-rank.properties");
+    private static final Path PATH = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("hael9-chat-rank.properties");
     private static volatile String tag = "MVP+";
     private static volatile String rankHex = "55FFFF";
     private static volatile String plusHex = "000000";
