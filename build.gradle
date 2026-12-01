@@ -45,12 +45,12 @@ jar {
 tasks.register('apiProbe') {
     doLast {
         def javap = new File(System.getProperty('java.home'), 'bin/javap').absolutePath
-        def wanted = ~/(KeyBindingHelper|KeyMappingHelper|net\/minecraft\/client\/KeyMapping(\$Category)?|net\/minecraft\/client\/gui\/screens\/PauseScreen|net\/minecraft\/client\/gui\/screens\/ConfirmScreen)\.class$/
+        def wanted = ['KeyBindingHelper.class', 'KeyMappingHelper.class', 'net/minecraft/client/KeyMapping.class', 'net/minecraft/client/KeyMapping\$Category.class', 'net/minecraft/client/gui/screens/PauseScreen.class']
         configurations.compileClasspath.files.each { f ->
             if (!f.name.endsWith('.jar')) return
             new java.util.zip.ZipFile(f).withCloseable { zip ->
                 zip.entries().each { e ->
-                    if (e.name ==~ ".*" && e.name =~ wanted) {
+                    if (wanted.any { w -> e.name.endsWith(w) }) {
                         def cls = e.name.replace('/', '.').replaceAll(/\.class$/, '')
                         def proc = new ProcessBuilder(javap, '-cp', f.absolutePath, cls).redirectErrorStream(true).start()
                         def out = proc.inputStream.text
