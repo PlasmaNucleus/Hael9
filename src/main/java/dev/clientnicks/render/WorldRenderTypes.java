@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 /**
- * Render types for Hael9's in-world overlays (Star Mob and Mage Beam boxes).
+ * Render types for Hael9's in-world overlays (Star Mob boxes and the Mage Beam line).
  * Boxes come in a depth-tested variant and an "x-ray" variant drawn through walls.
  */
 public final class WorldRenderTypes {
@@ -21,6 +21,13 @@ public final class WorldRenderTypes {
 
     public static final RenderType BOX = type("box", false);
     public static final RenderType BOX_XRAY = type("box_xray", true);
+    /** Lines drawn through walls, such as the Mage Beam. */
+    public static final RenderType LINE_XRAY = RenderType.create("hael9_line_xray", RenderSetup.builder(RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("hael9", "world_line_xray"))
+                    .withDepthStencilState(IGNORE_DEPTH)
+                    .withColorTargetState(BLENDED)
+                    .build())).createRenderSetup());
 
     private WorldRenderTypes() {
     }
