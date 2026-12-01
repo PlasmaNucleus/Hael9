@@ -19,9 +19,6 @@ public final class RoomNotice {
     }
     public static synchronized void reset() {roomToken="";lastStatus="";clearMessage();}
     private static void clearMessage(){message="";ticks=0;expiresAt=0;}
-    public static void onChat(String text) {
-        // Chat, tab and action-bar snapshots do not prove a transition in this room.
-    }
     public static synchronized void onRoomStatus(String room,String status,String secrets) {
         if(room==null||status==null)return;
         if(!room.equals(roomToken)||lastStatus.isEmpty()){enter(room,status);return;}

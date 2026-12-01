@@ -1,0 +1,24 @@
+package dev.clientnicks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+
+/** Clears per-world dungeon state whenever the client switches to a different world. */
+public final class WorldChangeWatcher {
+    private static ClientLevel trackedLevel;
+
+    private WorldChangeWatcher() {
+    }
+
+    public static void tick() {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == trackedLevel) {
+            return;
+        }
+        trackedLevel = level;
+        RoomNotice.reset();
+        DungeonMapRooms.reset();
+        LbTimer.reset();
+        StarMobWorld.resetIfWorldChanged(level);
+    }
+}

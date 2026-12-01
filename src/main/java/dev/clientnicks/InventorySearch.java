@@ -227,15 +227,6 @@ public final class InventorySearch {
         return true;
     }
 
-    // Container mixins own keyboard input. Noamm's observer does not cancel events,
-    // so editing here too would insert characters and run Backspace twice.
-    public static boolean noammKey(Object event) { return false; }
-    public static boolean noammCharacter(Object event) { return false; }
-
-    public static boolean noammMouse(Object object) {
-        return false;
-    }
-
     /*
      * WARNING - void declaration
      */
