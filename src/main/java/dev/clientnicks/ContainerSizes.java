@@ -23,10 +23,10 @@ public final class ContainerSizes {
         float value = VisualSettings.value(key, 1);
         return Float.isFinite(value) ? Math.clamp(Math.round(value * 4), 2, 8) : 4;
     }
-    static String label(String key) {
+    public static String label(String key) {
         return String.format(Locale.ROOT, "%.2fx", quarters(key) / 4f);
     }
-    static void adjust(String key, int direction) {
+    public static void adjust(String key, int direction) {
         if (!isSetting(key)) return;
         VisualSettings.setValue(key, Math.clamp(quarters(key) + direction, 2, 8) / 4f);
     }

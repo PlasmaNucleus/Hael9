@@ -3,12 +3,10 @@ package dev.clientnicks;
 import dev.clientnicks.LevelSettings;
 import dev.clientnicks.NickEntry;
 import dev.clientnicks.NickManager;
-import dev.clientnicks.NickScreen;
 import dev.clientnicks.Rainbow;
 import dev.clientnicks.VisualSettings;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
@@ -89,11 +87,6 @@ public final class TextReplacer {
         }
         if (bypass || VisualSettings.enabledEntries().length == 0) {
             return true;
-        }
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft != null && minecraft.gui != null) {
-            Screen screen = minecraft.gui.screen();
-            return screen instanceof NickScreen;
         }
         return false;
     }
