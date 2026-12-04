@@ -33,20 +33,6 @@ public final class SwordPoseHelper {
                 || (skipDaedalus && data.matchedBy(DAEDALUS)));
     }
 
-    /**
-     * True while the Sword Block "Daedalus" option is on and the player is right-clicking with the
-     * Daedalus Axe, so the first-person swing on use is not drawn. A left-click still swings.
-     */
-    public static boolean suppressDaedalusSwing() {
-        if (!VisualSettings.get("swordBlock") || !AddonOptions.yes("swordBlockDaedalus")) return false;
-        net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
-        if (client == null || client.player == null || !client.options.keyUse.isDown() || client.options.keyAttack.isDown()) {
-            return false;
-        }
-        CustomData data = client.player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
-        return data != null && data.matchedBy(DAEDALUS);
-    }
-
     public static boolean blocking() {
         if (!VisualSettings.get("swordBlock")) {
             return false;

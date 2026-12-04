@@ -118,7 +118,7 @@ public final class FeatureRegistry {
                         extended("swordBlockHalberd", "Halberd",
                                 "Skip the Sword Block animation while holding the Halberd of the Shredded."),
                         extended("swordBlockDaedalus", "Daedalus",
-                                "Skip the Sword Block pose and right-click swing while holding the Daedalus Axe.")),
+                                "Skip the Sword Block animation while holding the Daedalus Axe.")),
                 MenuFeature.of("hideDeadEntities", "Hide Dead Entities", "Hide entities during their death animation."),
                 MenuFeature.of("disableGlowing", "Disable Glowing", "Remove the glowing outline from entities."),
                 MenuFeature.of("stopShovelSwing", "Stop Shovel Swinging", "Suppress client-side hand swing on flattening dirt."),

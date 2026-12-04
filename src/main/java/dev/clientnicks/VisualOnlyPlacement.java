@@ -95,7 +95,7 @@ public final class VisualOnlyPlacement {
     }
 
     public static boolean skipAnyFirstPersonSwing() {
-        return SwingSuppressor.suppress() || VisualOnlyPlacement.suppressSwing() || SwordPoseHelper.suppressDaedalusSwing();
+        return SwingSuppressor.suppress() || VisualOnlyPlacement.suppressSwing();
     }
 }
 
