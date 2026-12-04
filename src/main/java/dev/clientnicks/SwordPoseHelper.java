@@ -14,6 +14,7 @@ public final class SwordPoseHelper {
 
     private static final CompoundTag RAGNAROK = itemId("RAGNAROCK_AXE");
     private static final CompoundTag HALBERD = itemId("AXE_OF_THE_SHREDDED");
+    private static final CompoundTag DAEDALUS = itemId("DAEDALUS_AXE");
 
     private static CompoundTag itemId(String id) {
         CompoundTag tag = new CompoundTag();
@@ -24,10 +25,26 @@ public final class SwordPoseHelper {
     private static boolean excluded(ItemStack stack) {
         boolean skipRagnarok = AddonOptions.yes("swordBlockRagnarok");
         boolean skipHalberd = AddonOptions.yes("swordBlockHalberd");
-        if (!skipRagnarok && !skipHalberd) return false;
+        boolean skipDaedalus = AddonOptions.yes("swordBlockDaedalus");
+        if (!skipRagnarok && !skipHalberd && !skipDaedalus) return false;
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && ((skipRagnarok && data.matchedBy(RAGNAROK))
-                || (skipHalberd && data.matchedBy(HALBERD)));
+                || (skipHalberd && data.matchedBy(HALBERD))
+                || (skipDaedalus && data.matchedBy(DAEDALUS)));
+    }
+
+    /**
+     * True while the Sword Block "Daedalus" option is on and the player is right-clicking with the
+     * Daedalus Axe, so the first-person swing on use is not drawn. A left-click still swings.
+     */
+    public static boolean suppressDaedalusSwing() {
+        if (!VisualSettings.get("swordBlock") || !AddonOptions.yes("swordBlockDaedalus")) return false;
+        net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
+        if (client == null || client.player == null || !client.options.keyUse.isDown() || client.options.keyAttack.isDown()) {
+            return false;
+        }
+        CustomData data = client.player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+        return data != null && data.matchedBy(DAEDALUS);
     }
 
     public static boolean blocking() {
