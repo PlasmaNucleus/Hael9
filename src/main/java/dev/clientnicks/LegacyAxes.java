@@ -15,6 +15,7 @@ public final class LegacyAxes {
     private static final CompoundTag RAG = match("RAGNAROCK_AXE");
     private static final CompoundTag AOTS = match("AXE_OF_THE_SHREDDED");
     private static final CompoundTag DAEDALUS = match("DAEDALUS_AXE");
+    private static final CompoundTag DAEDALUS_FRAGGED = match("STARRED_DAEDALUS_AXE");
     private static final Identifier GOLD = Identifier.parse("hael9:legacy_golden_axe");
     private static final Identifier DIAMOND = Identifier.parse("hael9:legacy_diamond_axe");
     private static CompoundTag match(String id) {CompoundTag tag=new CompoundTag();tag.putString("id",id);return tag;}
@@ -24,7 +25,7 @@ public final class LegacyAxes {
         if (data == null) return original;
         if (AddonOptions.yes("legacyRagAxe") && data.matchedBy(RAG)) return GOLD;
         if (AddonOptions.yes("legacyAots") && data.matchedBy(AOTS)) return DIAMOND;
-        if (AddonOptions.yes("legacyDaeAxe") && data.matchedBy(DAEDALUS)) return GOLD;
+        if (AddonOptions.yes("legacyDaeAxe") && (data.matchedBy(DAEDALUS) || data.matchedBy(DAEDALUS_FRAGGED))) return GOLD;
         return original;
     }
     public static Optional<Resource> texture(ResourceManager manager, Identifier path) {

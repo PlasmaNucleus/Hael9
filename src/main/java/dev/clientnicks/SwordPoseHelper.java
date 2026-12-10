@@ -15,6 +15,7 @@ public final class SwordPoseHelper {
     private static final CompoundTag RAGNAROK = itemId("RAGNAROCK_AXE");
     private static final CompoundTag HALBERD = itemId("AXE_OF_THE_SHREDDED");
     private static final CompoundTag DAEDALUS = itemId("DAEDALUS_AXE");
+    private static final CompoundTag DAEDALUS_FRAGGED = itemId("STARRED_DAEDALUS_AXE");
 
     private static CompoundTag itemId(String id) {
         CompoundTag tag = new CompoundTag();
@@ -30,7 +31,7 @@ public final class SwordPoseHelper {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && ((skipRagnarok && data.matchedBy(RAGNAROK))
                 || (skipHalberd && data.matchedBy(HALBERD))
-                || (skipDaedalus && data.matchedBy(DAEDALUS)));
+                || (skipDaedalus && (data.matchedBy(DAEDALUS) || data.matchedBy(DAEDALUS_FRAGGED))));
     }
 
     public static boolean blocking() {
