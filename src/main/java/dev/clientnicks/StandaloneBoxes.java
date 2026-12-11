@@ -3,6 +3,7 @@ package dev.clientnicks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.clientnicks.render.WorldRenderTypes;
+import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +44,30 @@ public final class StandaloneBoxes {
                     .setNormal(pose, (float) direction.x, (float) direction.y, (float) direction.z).setLineWidth(width);
             consumer.addVertex(pose, (float) to.x, (float) to.y, (float) to.z).setColor(rgba[0], rgba[1], rgba[2], rgba[3])
                     .setNormal(pose, (float) direction.x, (float) direction.y, (float) direction.z).setLineWidth(width);
+        });
+        stack.popPose();
+    }
+
+    /** Draws connected line segments through {@code points}, hidden behind blocks like normal geometry. */
+    public static void drawPath(LevelRenderContext context, List<Vec3> points, float[] rgba, float width) {
+        if (rgba[3] == 0.0f || points.size() < 2) {
+            return;
+        }
+        PoseStack stack = StandaloneBoxes.cameraRelativePose(context, 0.0, 0.0, 0.0);
+        context.submitNodeCollector().submitCustomGeometry(stack, WorldRenderTypes.LINE, (pose, consumer) -> {
+            for (int i = 1; i < points.size(); i++) {
+                Vec3 from = points.get(i - 1);
+                Vec3 to = points.get(i);
+                Vec3 direction = to.subtract(from);
+                if (direction.lengthSqr() < 1.0E-12) {
+                    continue;
+                }
+                direction = direction.normalize();
+                consumer.addVertex(pose, (float) from.x, (float) from.y, (float) from.z).setColor(rgba[0], rgba[1], rgba[2], rgba[3])
+                        .setNormal(pose, (float) direction.x, (float) direction.y, (float) direction.z).setLineWidth(width);
+                consumer.addVertex(pose, (float) to.x, (float) to.y, (float) to.z).setColor(rgba[0], rgba[1], rgba[2], rgba[3])
+                        .setNormal(pose, (float) direction.x, (float) direction.y, (float) direction.z).setLineWidth(width);
+            }
         });
         stack.popPose();
     }

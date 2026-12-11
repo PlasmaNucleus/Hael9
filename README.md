@@ -46,6 +46,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 24. Disable Attached Arrows
 25. Item Animations
 26. Disable Enchantment Glint
+27. Ender Pearl Trajectory
 
 # SKYBLOCK:
 
