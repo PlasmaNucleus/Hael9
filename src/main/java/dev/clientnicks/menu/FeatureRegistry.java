@@ -144,7 +144,10 @@ public final class FeatureRegistry {
                         number("itemX", "Item X", -2.0f, 2.0f, 0.0f),
                         number("swingIntensity", "Swing", 0.0f, 3.0f, 1.0f)),
                 MenuFeature.of("disableEnchantmentGlint", "Disable Enchantment Glint",
-                        "Hide the enchanted shimmer on items (client-side only)."));
+                        "Hide the enchanted shimmer on items (client-side only)."),
+                MenuFeature.of("pearlTrajectory", "Ender Pearl Trajectory",
+                        "Show where a thrown ender pearl will fly and land while you hold one. Right-click to set its colour.",
+                        new HexColor("pearlColor", "Hex Color", "Enter a hex color such as #FF5555, then press Enter.")));
     }
 
     private static List<MenuFeature> skyblock(ScreenActions screen) {

@@ -29,6 +29,14 @@ public final class WorldRenderTypes {
                     .withColorTargetState(BLENDED)
                     .build())).createRenderSetup());
 
+    /** Depth-tested lines, such as the Ender Pearl Trajectory. */
+    public static final RenderType LINE = RenderType.create("hael9_line", RenderSetup.builder(RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("hael9", "world_line"))
+                    .withDepthStencilState(DepthStencilState.DEFAULT)
+                    .withColorTargetState(BLENDED)
+                    .build())).createRenderSetup());
+
     private WorldRenderTypes() {
     }
 

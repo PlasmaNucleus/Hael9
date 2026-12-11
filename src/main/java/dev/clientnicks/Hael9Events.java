@@ -32,6 +32,7 @@ public final class Hael9Events {
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             StarMobWorld.render(context);
             MageBeamTracks.render(context);
+            PearlTrajectory.render(context);
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("hael9", "lb_timer"),
                 (graphics, deltaTracker) -> LbTimer.draw(graphics));
