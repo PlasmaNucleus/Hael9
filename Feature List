@@ -10,7 +10,6 @@ Old Rod
 Old Bow
 Fast Crouch
 No Item Place
-Auto Sprint
 Render Optimizer
 Hide Players
 Sword Block
@@ -51,6 +50,7 @@ Mage Beam
 
 # MISC:
 
+Auto Sprint
 No Cursor Reset
 Borderless Fullscreen
 Auto Copy Screenshot
