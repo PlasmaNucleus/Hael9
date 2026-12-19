@@ -553,7 +553,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (SlotBinding.captureKey(event)) {
+        if (SlotBinding.captureKey(event) || LeapMenu.captureKey(event)) {
             return true;
         }
         if (capturingPeek) {
@@ -619,6 +619,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             return true;
         }
         LbTickInput.cancel();
+        LeapMenu.cancelCapture();
         finishColorEdit(true);
         double x = event.x();
         double y = event.y();
@@ -677,6 +678,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     public void removed() {
         LbTickInput.cancel();
         SlotBinding.cancelCapture();
+        LeapMenu.cancelCapture();
         finishColorEdit(false);
         if (dragging >= 0) {
             dragging = -1;

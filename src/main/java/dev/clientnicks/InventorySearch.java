@@ -60,7 +60,7 @@ public final class InventorySearch {
     }
 
     private static boolean isInventory(Object object) {
-        if (object == null) {
+        if (object == null || LeapMenu.active(object)) {
             return false;
         }
         for (Class<?> clazz = object.getClass(); clazz != null; clazz = clazz.getSuperclass()) {

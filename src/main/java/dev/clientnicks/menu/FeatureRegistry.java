@@ -5,6 +5,7 @@ import dev.clientnicks.ContainerSizes;
 import dev.clientnicks.HellstormTimer;
 import dev.clientnicks.LbTickInput;
 import dev.clientnicks.LbTimer;
+import dev.clientnicks.LeapMenu;
 import dev.clientnicks.LevelSettings;
 import dev.clientnicks.NickManager;
 import dev.clientnicks.Hael9Keys;
@@ -215,6 +216,12 @@ public final class FeatureRegistry {
                         new Button(() -> "LB Tick: " + (LbTickInput.isEditing() ? LbTickInput.typed() + "|" : Integer.toString(LbTimer.targetTick())),
                                 "Click to type ticks; Enter saves, Esc cancels (1-1200).",
                                 LbTickInput::begin)),
+                MenuFeature.of(LeapMenu.FEATURE, "Leap Menu",
+                        "Custom menu and keybinds for the Spirit Leap and Infinileap.",
+                        extended("leapRainbowCorners", "Polychromatic Corners",
+                                "Give the corners of the leap buttons animated rainbow colours."),
+                        ticks("leapScale", "Size %", 10, 50, 200, 100),
+                        leapKey(0), leapKey(1), leapKey(2), leapKey(3)),
                 MenuFeature.of("starMobHighlight", "Star Mob ESP",
                         "Box star mobs in dungeons.",
                         extended("starStarred", "Starred Mobs", "Highlight starred dungeon mobs."),
@@ -278,6 +285,14 @@ public final class FeatureRegistry {
                         extended("healthSelf", "Your Health", "Hide your health line."),
                         extended("healthOthers", "Other Players", "Hide health lines on other players."),
                         extended("healthFirstPerson", "First Person", "Also hide selected health lines while in first person.")));
+    }
+
+    /** A button that captures the key which leaps to one corner of the leap menu. */
+    private static Button leapKey(int slot) {
+        return new Button(() -> LeapMenu.buttonText(slot),
+                "Leaps to the teammate in the " + LeapMenu.cornerName(slot) + " corner of your screen. "
+                        + "Click, then press a key. Escape cancels; Backspace or Delete clears it.",
+                () -> LeapMenu.beginCapture(slot));
     }
 
     /** A sub-switch stored as {@code feature.<key>} in the main settings. */
