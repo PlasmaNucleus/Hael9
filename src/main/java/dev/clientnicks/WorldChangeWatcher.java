@@ -19,6 +19,7 @@ public final class WorldChangeWatcher {
         RoomNotice.reset();
         DungeonMapRooms.reset();
         LbTimer.reset();
+        LeapMenu.reset();
         StarMobWorld.resetIfWorldChanged(level);
     }
 }

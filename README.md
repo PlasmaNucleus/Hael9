@@ -62,9 +62,10 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 # DUNGEONS:
 
 1. LB Timer
-2. Star Mob ESP
-3. Room Alerts
-4. Mage Beam
+2. Leap Menu
+3. Star Mob ESP
+4. Room Alerts
+5. Mage Beam
 
 # MISC:
 
