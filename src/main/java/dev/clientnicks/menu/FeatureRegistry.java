@@ -120,8 +120,8 @@ public final class FeatureRegistry {
                                 "Skip the Sword Block animation while holding the Daedalus Axe (fragged or not).")),
                 MenuFeature.of("hideDeadEntities", "Hide Dead Entities", "Hide entities during their death animation."),
                 MenuFeature.of("disableGlowing", "Disable Glowing", "Remove the glowing outline from entities."),
-                MenuFeature.of("stopShovelSwing", "Stop Shovel Swinging", "Suppress client-side hand swing on flattening dirt."),
-                MenuFeature.of("stopPearlSwing", "Stop Ender Pearl Swing", "Suppress the visual swing when throwing a pearl."),
+                MenuFeature.of("stopShovelSwing", "Shovel Swing", "Suppress client-side hand swing on flattening dirt."),
+                MenuFeature.of("stopPearlSwing", "Epearl Swing", "Suppress the visual swing when throwing a pearl."),
                 MenuFeature.of("recipeBook", "Recipe Book", "Removes the recipe book button."),
                 MenuFeature.of("hideOffhand", "Hide Offhand Icon",
                         "Hides the offhand icon from your inventory."),
@@ -135,7 +135,7 @@ public final class FeatureRegistry {
                         containerSize("chestScale", "Chest UI Size"),
                         containerSize("tooltipScale", "Item Tooltip Size")),
                 MenuFeature.of("hideCooldowns", "Hide Cooldowns", "Hide visual item cooldown overlays, including ender pearls."),
-                MenuFeature.of("disableAttachedArrows", "Disable Attached Arrows", "Hide arrows visibly stuck in living entities."),
+                MenuFeature.of("disableAttachedArrows", "Attached Arrows", "Hide arrows visibly stuck in living entities."),
                 MenuFeature.of("itemAnimations", "Item Animations",
                         "Customize held-item size, height, position and swing intensity.",
                         number("itemScale", "Scale", 0.25f, 3.0f, 1.0f),
@@ -151,7 +151,7 @@ public final class FeatureRegistry {
 
     private static List<MenuFeature> skyblock(ScreenActions screen) {
         return List.of(
-                MenuFeature.of("commandKeybinds", "Command Keybinds", "Configure keys which execute custom commands.",
+                MenuFeature.of("commandKeybinds", "Cmd Keybinds", "Configure keys which execute custom commands.",
                         new Button(() -> "Open Keybind Editor", "Assign a key to a command.",
                                 () -> screen.openKeybindEditor("commandKeybinds"))),
                 MenuFeature.of("itemRarity", "Item Rarity", "Show item-rarity coloured backgrounds in inventory slots.",
@@ -247,7 +247,7 @@ public final class FeatureRegistry {
         return List.of(
                 MenuFeature.of("autoSprint", "Auto Sprint", "Automatically sprint while moving forward."),
                 MenuFeature.of("noCursorReset", "No Cursor Reset", "Keep cursor position when opening inventories."),
-                MenuFeature.of("borderlessFullscreen", "Borderless Fullscreen",
+                MenuFeature.of("borderlessFullscreen", "Borderless",
                         "Use a borderless window instead of exclusive fullscreen (turns off Minecraft's Exclusive Fullscreen video option)."),
                 MenuFeature.of("autoCopyScreenshot", "Copy Screenshot", "Copy captured screenshots to the system clipboard."),
                 MenuFeature.of("peekChat", "Peek Chat", "Allows peeking at chat while holding a keybind.",

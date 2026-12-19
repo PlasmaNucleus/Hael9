@@ -33,8 +33,8 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 11. Sword Block
 12. Hide Dead Entities
 13. Disable Glowing
-14. Stop Shovel Swinging
-15. Stop Ender Pearl Swing
+14. Shovel Swing
+15. Epearl Swing
 16. Recipe Book
 17. Hide Offhand Icon
 18. Centered Crosshair
@@ -42,14 +42,14 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 20. Third Person Crosshair
 21. Container Size
 22. Hide Cooldowns
-23. Disable Attached Arrows
+23. Attached Arrows
 24. Item Animations
 25. Enchant Shimmer
 26. Epearl Trajectory
 
 # SKYBLOCK:
 
-1. Command Keybinds
+1. Cmd Keybinds
 2. Item Rarity
 3. Old Symbols
 4. Compact Damage
@@ -70,7 +70,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 
 1. Auto Sprint
 2. No Cursor Reset
-3. Borderless Fullscreen
+3. Borderless
 4. Copy Screenshot
 5. Peek Chat
 6. Hide Front View 
