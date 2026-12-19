@@ -18,7 +18,7 @@ Disable Glowing
 Stop Shovel Swinging
 Stop Ender Pearl Swing
 Recipe Book
-Hide Offhand
+Hide Offhand Icon
 Centered Crosshair
 Fullbright
 Third Person Crosshair
@@ -26,15 +26,15 @@ Container Size
 Hide Cooldowns
 Disable Attached Arrows
 Item Animations
-Disable Enchantment Glint
-Ender Pearl Trajectory
+Enchant Shimmer
+Epearl Trajectory
 
 # SKYBLOCK:
 
 Command Keybinds
-Item Rarity Showcase
+Item Rarity
 Old Symbols
-Compact Damage Numbers
+Compact Damage
 Skyblock Levels
 Old Master Star
 Slot Binding
@@ -44,7 +44,7 @@ Legacy Axes
 # DUNGEONS:
 
 LB Timer
-Star Mob Highlight
+Star Mob ESP
 Room Alerts
 Mage Beam
 
@@ -53,11 +53,11 @@ Mage Beam
 Auto Sprint
 No Cursor Reset
 Borderless Fullscreen
-Auto Copy Screenshot
+Copy Screenshot
 Peek Chat
 Hide Front View 
 Leather Hex Tooltip
-*Static Enabled Colour*
+*Static Color*
 Inventory Search
 Time Changer
-Hide Nametag Health
+Hide Health
