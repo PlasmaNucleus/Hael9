@@ -39,7 +39,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 17. Hide Offhand Icon
 18. Centered Crosshair
 19. Fullbright
-20. Third Person Crosshair
+20. 3P Crosshair
 21. Container Size
 22. Hide Cooldowns
 23. Attached Arrows

@@ -2,6 +2,7 @@ package dev.clientnicks;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,30 +29,38 @@ import net.minecraft.world.item.Items;
 
 /**
  * A custom screen for the Spirit Leap and Infinileap menu. When the leap chest opens, the vanilla
- * chest is hidden and each teammate gets a card in one corner of the screen: Slot 1 top left,
+ * chest is hidden and each teammate gets a button in one corner of the screen: Slot 1 top left,
  * Slot 2 top right, Slot 3 bottom left, Slot 4 bottom right. Each quarter of the screen is one
  * button. Teammates go to the corner of their class (Archer top left, Berserk top right, Healer
  * bottom left, Mage and Tank bottom right), and anyone left over fills the empty corners.
  *
  * <p>Classes and deaths come from the tab list ("[312] Name (Mage L)"). Leaping clicks that
  * player's head in the real chest, so the server does the teleport as usual.
+ *
+ * <p>The buttons' shapes are drawn with {@link PixelShapes} at real pixel size so their rounded
+ * corners stay smooth. Text is always drawn at the game's normal size, never scaled.
  */
 public final class LeapMenu {
     public static final String FEATURE = "leapMenu";
     public static final int SLOTS = 4;
+    /** Chroma Edge. Saved under the name of the option it replaced, Polychromatic Corners. */
+    private static final String CHROMA_EDGE = "leapRainbowCorners";
+    private static final String SHOW_CLASS = "leapShowClass";
 
-    // Card size before the Size setting is applied.
-    private static final int CARD_WIDTH = 156;
-    private static final int HEADER = 14;
-    private static final int BODY = 36;
-    private static final int FOOTER = 4;
-    private static final int CARD_HEIGHT = HEADER + BODY + FOOTER;
-    private static final int HEAD = 24;
-    /** Distance from the screen centre to the nearest card edge. */
-    private static final int CENTER_GAP = 14;
-    private static final float HOVER_GROW = 0.04f;
-    private static final int CORNER = 6;
-    private static final int CORNER_HOVER = 10;
+    // Button size at 100%, in GUI pixels.
+    private static final int CARD_WIDTH = 200;
+    private static final int HEADER = 16;
+    private static final int BODY = 46;
+    private static final int FOOTER = 6;
+    private static final int FACE = 32;
+    private static final int RADIUS = 6;
+    private static final int PADDING = 8;
+    /** Distance from the screen centre to the nearest button edge. */
+    private static final int CENTER_GAP = 12;
+    private static final int SCREEN_MARGIN = 4;
+    /** How far a hovered button grows outwards, in GUI pixels. */
+    private static final float HOVER_GROW = 2f;
+    private static final float HOVER_MS = 140f;
 
     // The /hael9 menu palette.
     private static final int SURFACE = 0xF2101416;
@@ -61,18 +70,21 @@ public final class LeapMenu {
     private static final int TEXT = 0xFFE0E3E3;
     private static final int TEXT_DIM = 0xFFA9B4B5;
     private static final int OUTLINE = 0xFF4A5557;
-    private static final int SHADOW = 0x18000000;
+    private static final int SHADOW = 0x14000000;
     private static final int DEAD = 0xFFFF5555;
 
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     /** A dungeon tab entry: "[312] [MVP+] Name ♲ (Mage L)", "(DEAD)" or "(EMPTY)". */
     private static final Pattern TAB_ENTRY =
-            Pattern.compile("^\\[\\d+] (?:\\[[^\\]]+] )*(\\w{1,16})\\b.*?\\((\\w+)(?: ([IVXLC]+))?\\)$");
+            Pattern.compile("^\\[\\d+] (?:\\[[^\\]]+] )*(\\w{1,16})\\b.*?\\((\\w+)(?: [IVXLC]+)?\\)$");
     private static final Pattern WORD = Pattern.compile("\\w{1,16}");
 
-    /** Class and level remembered per player, since a dead player's entry shows "(DEAD)" instead. */
-    private static final Map<String, Teammate> KNOWN = new LinkedHashMap<>();
+    /** Class remembered per player (lower-case name), since a dead player's entry shows "(DEAD)" instead. */
+    private static final Map<String, DungeonClass> KNOWN = new LinkedHashMap<>();
 
+    private static final float[] HOVER_PROGRESS = new float[SLOTS];
+    private static Object animatedScreen;
+    private static long lastFrame;
     private static int capturing = -1;
     private static int hovered = -1;
 
@@ -113,7 +125,7 @@ public final class LeapMenu {
         }
     }
 
-    public record Teammate(String name, DungeonClass type, String level, boolean dead) {
+    public record Teammate(String name, DungeonClass type, boolean dead) {
     }
 
     private static String plain(String text) {
@@ -143,19 +155,14 @@ public final class LeapMenu {
             if (name.equalsIgnoreCase(self) || state.equalsIgnoreCase("EMPTY")) {
                 continue;
             }
-            boolean dead = state.equalsIgnoreCase("DEAD");
             String key = name.toLowerCase(Locale.ROOT);
-            Teammate known = KNOWN.get(key);
-            Teammate teammate;
-            if (dead) {
-                teammate = known == null ? new Teammate(name, DungeonClass.UNKNOWN, "", true)
-                        : new Teammate(name, known.type(), known.level(), true);
+            if (state.equalsIgnoreCase("DEAD")) {
+                found.add(new Teammate(name, KNOWN.getOrDefault(key, DungeonClass.UNKNOWN), true));
             } else {
-                String level = matcher.group(3) == null ? "" : matcher.group(3);
-                teammate = new Teammate(name, DungeonClass.of(state), level, false);
-                KNOWN.put(key, teammate);
+                DungeonClass type = DungeonClass.of(state);
+                KNOWN.put(key, type);
+                found.add(new Teammate(name, type, false));
             }
-            found.add(teammate);
         }
         return found;
     }
@@ -186,10 +193,7 @@ public final class LeapMenu {
         return heads;
     }
 
-    /**
-     * Teammates by corner (index 0 to 3, null when empty). Tab-list teammates come first; any head
-     * in the chest that the tab list did not name is added as an unknown class.
-     */
+    /** Teammates by corner (index 0 to 3, null when empty), placed by class as described above. */
     static Teammate[] corners(List<Teammate> teammates) {
         List<Teammate> sorted = new ArrayList<>(teammates);
         sorted.sort((a, b) -> Integer.compare(a.type().priority, b.type().priority));
@@ -211,14 +215,17 @@ public final class LeapMenu {
         return result;
     }
 
+    /**
+     * Tab-list teammates, plus any head in the chest that the tab list did not name (with the
+     * class remembered for it, if any), by corner.
+     */
     private static Teammate[] corners(Minecraft mc, AbstractContainerMenu menu) {
         List<Teammate> teammates = new ArrayList<>(tabTeammates(mc));
         for (Map.Entry<String, Slot> head : heads(menu).entrySet()) {
             boolean listed = teammates.stream().anyMatch(t -> t.name().equalsIgnoreCase(head.getKey()));
             if (!listed) {
                 String name = headName(head.getValue().getItem());
-                Teammate known = KNOWN.get(head.getKey());
-                teammates.add(known != null ? known : new Teammate(name, DungeonClass.UNKNOWN, "", false));
+                teammates.add(new Teammate(name, KNOWN.getOrDefault(head.getKey(), DungeonClass.UNKNOWN), false));
             }
         }
         return corners(teammates);
@@ -237,8 +244,24 @@ public final class LeapMenu {
 
     // ---- Layout -------------------------------------------------------------------------
 
-    private static float scale() {
-        return AddonOptions.num("leapScale", 100, 50, 200) / 100f;
+    /** A button's size in GUI pixels: its width, the height of its middle part, and the face size. */
+    private record Layout(int width, int body, int face) {
+        int height() {
+            return HEADER + body + FOOTER;
+        }
+    }
+
+    /** The button size from the Size setting, shrunk if needed so four buttons fit on screen. */
+    private static Layout layout(int screenWidth, int screenHeight) {
+        float size = AddonOptions.num("leapScale", 100, 50, 200) / 100f;
+        int width = Math.round(CARD_WIDTH * size);
+        int body = Math.max(26, Math.round(BODY * size));
+        int maxWidth = screenWidth / 2 - CENTER_GAP - SCREEN_MARGIN;
+        int maxBody = screenHeight / 2 - CENTER_GAP - SCREEN_MARGIN - HEADER - FOOTER;
+        width = Math.max(60, Math.min(width, maxWidth));
+        body = Math.max(18, Math.min(body, maxBody));
+        int face = Math.max(8, Math.min(body - 10, Math.round(FACE * size)));
+        return new Layout(width, body, face);
     }
 
     /** The quarter of the screen under a point: 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
@@ -251,12 +274,33 @@ public final class LeapMenu {
         return row * 2 + column;
     }
 
+    /** Eases each button's hover amount towards 1 while hovered and back to 0 after. */
+    private static void animateHover(Object screen) {
+        long now = System.currentTimeMillis();
+        if (screen != animatedScreen) {
+            animatedScreen = screen;
+            Arrays.fill(HOVER_PROGRESS, 0f);
+            lastFrame = now;
+        }
+        float step = Math.min(1f, (now - lastFrame) / HOVER_MS);
+        lastFrame = now;
+        for (int i = 0; i < SLOTS; i++) {
+            float target = i == hovered ? 1f : 0f;
+            float value = HOVER_PROGRESS[i];
+            HOVER_PROGRESS[i] = value < target ? Math.min(target, value + step) : Math.max(target, value - step);
+        }
+    }
+
+    private static float hoverAmount(int slot) {
+        float value = HOVER_PROGRESS[slot];
+        return value * value * (3 - 2 * value);
+    }
+
     // ---- Drawing ------------------------------------------------------------------------
 
     /** Draws the leap menu in place of the chest. Returns false when the screen is not a leap menu. */
     public static boolean render(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (!active(screen)) {
-            hovered = -1;
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -265,17 +309,20 @@ public final class LeapMenu {
             Teammate[] slots = corners(mc, container.getMenu());
             int w = screen.width;
             int h = screen.height;
-            fill(g, 0, 0, w, h, 0x60000000);
+            g.fill(0, 0, w, h, 0x60000000);
             hovered = quadrant(screen, mouseX, mouseY);
+            animateHover(screen);
+            Layout layout = layout(w, h);
+            int scale = PixelShapes.scale();
             boolean any = false;
             for (int i = 0; i < SLOTS; i++) {
                 if (slots[i] != null) {
                     any = true;
-                    drawCard(g, mc, slots[i], i, w / 2, h / 2, i == hovered);
+                    drawCard(g, mc, slots[i], i, layout, w / 2, h / 2, hoverAmount(i), scale);
                 }
             }
             if (!any) {
-                drawEmpty(g, mc.font, w / 2, h / 2);
+                drawEmpty(g, mc.font, w / 2, h / 2, scale);
             }
         } catch (RuntimeException exception) {
             System.err.println("[hael9] Leap menu render failed");
@@ -285,168 +332,132 @@ public final class LeapMenu {
         return true;
     }
 
-    private static void fill(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        if (w > 0 && h > 0) {
-            g.fill(x, y, x + w, y + h, color);
+    private static int blend(int from, int to, float amount) {
+        int result = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            int a = from >>> shift & 0xFF;
+            int b = to >>> shift & 0xFF;
+            result |= Math.round(a + (b - a) * amount) << shift;
         }
+        return result;
     }
 
-    /** A rectangle with 2px rounded corners on the top, the bottom or both, like the menu panels. */
-    private static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color, boolean top, boolean bottom) {
-        if (h < 4) {
-            fill(g, x, y, w, h, color);
-            return;
+    /** The edge colour: animated rainbow with Chroma Edge, otherwise grey turning cyan on hover. */
+    private static PixelShapes.EdgeColor edgeColor(float hover) {
+        if (AddonOptions.yes(CHROMA_EDGE)) {
+            long now = System.currentTimeMillis();
+            // One full colour cycle round the button (the cycle is 4000 ms and each offset unit is 15 ms).
+            float cycle = Rainbow.CYCLE_MS / 15f;
+            return position -> 0xFF000000 | Rainbow.color(now, NickManager.speed, NickManager.saturation, position * cycle, 0);
         }
-        int inner = h;
-        int innerY = y;
-        if (top) {
-            fill(g, x + 2, y, w - 4, 1, color);
-            fill(g, x + 1, y + 1, w - 2, 1, color);
-            inner -= 2;
-            innerY += 2;
-        }
-        if (bottom) {
-            fill(g, x + 1, y + h - 2, w - 2, 1, color);
-            fill(g, x + 2, y + h - 1, w - 4, 1, color);
-            inner -= 2;
-        }
-        fill(g, x, innerY, w, inner, color);
+        int color = blend(OUTLINE, ACCENT, hover);
+        return position -> color;
     }
 
-    private static void drawCard(GuiGraphicsExtractor g, Minecraft mc, Teammate teammate, int slot, int centerX, int centerY,
-                                 boolean hover) {
+    private static void drawCard(GuiGraphicsExtractor g, Minecraft mc, Teammate teammate, int slot, Layout layout,
+                                 int centerX, int centerY, float hover, int scale) {
         boolean left = slot % 2 == 0;
         boolean top = slot < 2;
-        float scale = scale() * (hover ? 1 + HOVER_GROW : 1);
-        // Anchor at the card corner nearest the screen centre and grow away from it.
-        float anchorX = left ? centerX - CENTER_GAP : centerX + CENTER_GAP;
-        float anchorY = top ? centerY - CENTER_GAP : centerY + CENTER_GAP;
-        int x = left ? -CARD_WIDTH : 0;
-        int y = top ? -CARD_HEIGHT : 0;
-        Font font = mc.font;
+        int w = layout.width();
+        int x0 = left ? centerX - CENTER_GAP - w : centerX + CENTER_GAP;
+        int y0 = top ? centerY - CENTER_GAP - layout.height() : centerY + CENTER_GAP;
+        int x1 = x0 + w;
+        int y1 = y0 + layout.height();
+        int bodyTop = (y0 + HEADER) * scale;
+        int bodyBottom = (y1 - FOOTER) * scale;
 
-        g.pose().pushMatrix();
+        // The button, in real pixels. It grows away from the screen centre while hovered.
+        int grow = Math.round(hover * HOVER_GROW * scale);
+        int px0 = x0 * scale - (left ? grow : 0);
+        int px1 = x1 * scale + (left ? 0 : grow);
+        int py0 = y0 * scale - (top ? grow : 0);
+        int py1 = y1 * scale + (top ? 0 : grow);
+        int radius = RADIUS * scale;
+        int edge = scale;
+        // The fill reaches halfway under the edge, so the edge's smooth inner curve has no gap.
+        int overlap = edge / 2;
+        boolean chroma = AddonOptions.yes(CHROMA_EDGE);
+        PixelShapes.begin(g, scale);
         try {
-            g.pose().translate(anchorX, anchorY);
-            g.pose().scale(scale, scale);
-
-            for (int s = 1; s <= 3; s++) {
-                rounded(g, x - s, y - s + 1, CARD_WIDTH + s * 2, CARD_HEIGHT + s * 2, SHADOW, true, true);
+            for (int i = 1; i <= 3; i++) {
+                int spread = i * scale;
+                PixelShapes.fill(g, px0 - spread, py0 - spread + scale, px1 + spread, py1 + spread + scale,
+                        radius + spread, true, true, SHADOW, scale);
             }
-
-            // Header: class name and the slot's key, like a menu panel title.
-            rounded(g, x, y, CARD_WIDTH, HEADER, SURFACE, true, false);
-            String title = teammate.type() == DungeonClass.UNKNOWN ? "PLAYER" : teammate.type().label.toUpperCase(Locale.ROOT);
-            g.text(font, title, x + (CARD_WIDTH - font.width(title)) / 2, y + 3, teammate.dead() ? TEXT_DIM : TEXT, false);
-            String key = "S" + (slot + 1);
-            String bound = keyLabel(slot);
-            if (!bound.isEmpty()) {
-                key = bound;
+            PixelShapes.fill(g, px0 + overlap, py0 + overlap, px1 - overlap, bodyTop, radius - overlap, true, false, SURFACE, 1);
+            PixelShapes.fill(g, px0 + overlap, bodyTop, px1 - overlap, bodyBottom, 0, false, false, BODY_COLOR, 1);
+            if (hover > 0) {
+                PixelShapes.fill(g, px0 + overlap, bodyTop, px1 - overlap, bodyBottom, 0, false, false, PixelShapes.fade(HOVER, hover), 1);
             }
-            g.text(font, key, x + CARD_WIDTH - 6 - font.width(key), y + 3, TEXT_DIM, false);
-
-            // Body: head, name and class line.
-            int bodyY = y + HEADER;
-            fill(g, x, bodyY, CARD_WIDTH, BODY, BODY_COLOR);
-            if (hover) {
-                fill(g, x, bodyY, CARD_WIDTH, BODY, HOVER);
-            }
-            fill(g, x, bodyY, 1, BODY, teammate.dead() ? DEAD : teammate.type().color);
-
-            int headX = x + 7;
-            int headY = bodyY + (BODY - HEAD) / 2;
-            drawFace(g, mc, teammate.name(), headX, headY);
-            if (teammate.dead()) {
-                fill(g, headX, headY, HEAD, HEAD, 0x90300000);
-            }
-
-            int textX = headX + HEAD + 7;
-            int maxText = CARD_WIDTH - (textX - x) - 6;
-            g.text(font, fit(font, teammate.name(), maxText), textX, bodyY + 8, teammate.dead() ? TEXT_DIM : TEXT, false);
-            String line;
-            int lineColor;
-            if (teammate.dead()) {
-                line = "DEAD";
-                lineColor = DEAD;
-            } else if (teammate.type() == DungeonClass.UNKNOWN) {
-                line = "Class unknown";
-                lineColor = TEXT_DIM;
-            } else {
-                line = teammate.type().label + (teammate.level().isEmpty() ? "" : " " + teammate.level());
-                lineColor = teammate.type().color;
-            }
-            g.text(font, fit(font, line, maxText), textX, bodyY + 20, lineColor, false);
-
-            rounded(g, x, bodyY + BODY, CARD_WIDTH, FOOTER, SURFACE, false, true);
-
-            drawCorners(g, x, y, CARD_WIDTH, CARD_HEIGHT, hover);
+            PixelShapes.fill(g, px0 + overlap, bodyBottom, px1 - overlap, py1 - overlap, radius - overlap, false, true, SURFACE, 1);
+            PixelShapes.outline(g, px0, py0, px1, py1, radius, edge, edgeColor(hover), chroma ? 2 * scale : Integer.MAX_VALUE);
         } finally {
-            g.pose().popMatrix();
+            PixelShapes.end(g);
+        }
+
+        // Text and face at normal GUI size.
+        Font font = mc.font;
+        boolean showClass = AddonOptions.yes(SHOW_CLASS) && teammate.type() != DungeonClass.UNKNOWN;
+        boolean dead = teammate.dead();
+        int titleY = y0 + (HEADER - 8) / 2 + 1;
+        String key = keyLabel(slot);
+        int keyWidth = key.isEmpty() ? 0 : font.width(key) + PADDING;
+        String title = fit(font, showClass ? teammate.type().label.toUpperCase(Locale.ROOT) : "SLOT " + (slot + 1),
+                w - 2 * keyWidth - 2 * PADDING);
+        g.text(font, title, x0 + (w - font.width(title)) / 2, titleY, dead ? TEXT_DIM : TEXT, false);
+        if (!key.isEmpty()) {
+            g.text(font, key, x1 - PADDING - font.width(key), titleY, TEXT_DIM, false);
+        }
+
+        int face = layout.face();
+        int faceX = x0 + PADDING;
+        int faceY = y0 + HEADER + (layout.body() - face) / 2;
+        drawFace(g, mc, teammate.name(), faceX, faceY, face);
+        if (dead) {
+            g.fill(faceX, faceY, faceX + face, faceY + face, 0x90300000);
+        }
+
+        int textX = faceX + face + PADDING;
+        int maxText = x1 - PADDING - textX;
+        String second = dead ? "DEAD" : showClass ? teammate.type().label : null;
+        int textY = y0 + HEADER + (layout.body() - (second == null ? 8 : 20)) / 2;
+        g.text(font, fit(font, teammate.name(), maxText), textX, textY, dead ? TEXT_DIM : TEXT, false);
+        if (second != null) {
+            g.text(font, fit(font, second, maxText), textX, textY + 12, dead ? DEAD : teammate.type().color, false);
         }
     }
 
-    private static void drawFace(GuiGraphicsExtractor g, Minecraft mc, String name, int x, int y) {
+    private static void drawFace(GuiGraphicsExtractor g, Minecraft mc, String name, int x, int y, int size) {
         ClientPacketListener connection = mc.getConnection();
         PlayerInfo info = connection == null ? null : connection.getPlayerInfo(name);
         if (info == null) {
-            fill(g, x, y, HEAD, HEAD, 0xFF1C2123);
-            fill(g, x, y, HEAD, 1, OUTLINE);
-            fill(g, x, y + HEAD - 1, HEAD, 1, OUTLINE);
-            fill(g, x, y, 1, HEAD, OUTLINE);
-            fill(g, x + HEAD - 1, y, 1, HEAD, OUTLINE);
+            g.fill(x, y, x + size, y + size, 0xFF1C2123);
+            g.fill(x, y, x + size, y + 1, OUTLINE);
+            g.fill(x, y + size - 1, x + size, y + size, OUTLINE);
+            g.fill(x, y, x + 1, y + size, OUTLINE);
+            g.fill(x + size - 1, y, x + size, y + size, OUTLINE);
             String mark = "?";
-            g.text(mc.font, mark, x + (HEAD - mc.font.width(mark)) / 2, y + (HEAD - 8) / 2, TEXT_DIM, false);
+            g.text(mc.font, mark, x + (size - mc.font.width(mark)) / 2, y + (size - 8) / 2, TEXT_DIM, false);
             return;
         }
-        PlayerFaceExtractor.extractRenderState(g, info.getSkin(), x, y, HEAD);
+        PlayerFaceExtractor.extractRenderState(g, info.getSkin(), x, y, size);
     }
 
-    /**
-     * Corner brackets just outside the card, in the menu's cyan, or animated rainbow when
-     * Polychromatic Corners is on. They grow a little on the hovered card.
-     */
-    private static void drawCorners(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
-        int length = hover ? CORNER_HOVER : CORNER;
-        int left = x - 2;
-        int top = y - 2;
-        int right = x + w + 1;
-        int bottom = y + h + 1;
-        boolean rainbow = AddonOptions.yes("leapRainbowCorners");
-        long now = System.currentTimeMillis();
-        // Walk each bracket pixel by pixel so the rainbow flows around the card.
-        int perimeter = 2 * (w + h + 6);
-        int[][] corners = {{left, top, 1, 1}, {right, top, -1, 1}, {left, bottom, 1, -1}, {right, bottom, -1, -1}};
-        for (int[] corner : corners) {
-            int cx = corner[0];
-            int cy = corner[1];
-            for (int i = 0; i < length; i++) {
-                int hx = cx + corner[2] * i;
-                int vy = cy + corner[3] * i;
-                fill(g, hx, cy, 1, 1, cornerColor(rainbow, now, hx - left + (cy - top), perimeter, hover));
-                if (i > 0) {
-                    fill(g, cx, vy, 1, 1, cornerColor(rainbow, now, cx - left + (vy - top), perimeter, hover));
-                }
-            }
-        }
-    }
-
-    private static int cornerColor(boolean rainbow, long now, int position, int perimeter, boolean hover) {
-        if (!rainbow) {
-            return hover ? 0xFFFFFFFF : ACCENT;
-        }
-        // One full colour cycle around the card (the cycle is 4000 ms and each offset unit is 15 ms).
-        float offset = position * (Rainbow.CYCLE_MS / 15f) / Math.max(1, perimeter);
-        return 0xFF000000 | Rainbow.color(now, NickManager.speed, NickManager.saturation, offset, 0);
-    }
-
-    private static void drawEmpty(GuiGraphicsExtractor g, Font font, int centerX, int centerY) {
+    private static void drawEmpty(GuiGraphicsExtractor g, Font font, int centerX, int centerY, int scale) {
         String text = "No teammates to leap to";
-        int w = font.width(text) + 16;
-        int h = 20;
+        int w = font.width(text) + 2 * PADDING + 4;
+        int h = 22;
         int x = centerX - w / 2;
         int y = centerY - h / 2;
-        rounded(g, x, y, w, h, SURFACE, true, true);
-        g.text(font, text, x + 8, y + 6, TEXT_DIM, false);
+        PixelShapes.begin(g, scale);
+        try {
+            PixelShapes.fill(g, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, true, true, SURFACE, 1);
+            PixelShapes.outline(g, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, scale,
+                    position -> OUTLINE, Integer.MAX_VALUE);
+        } finally {
+            PixelShapes.end(g);
+        }
+        g.text(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, TEXT_DIM, false);
     }
 
     private static String fit(Font font, String text, int maxWidth) {
@@ -567,5 +578,6 @@ public final class LeapMenu {
     public static void reset() {
         KNOWN.clear();
         hovered = -1;
+        animatedScreen = null;
     }
 }
