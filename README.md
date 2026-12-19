@@ -28,25 +28,24 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 6. Old Bow
 7. Fast Crouch
 8. No Item Place
-9. Auto Sprint
-10. Render Optimizer
-11. Hide Players
-12. Sword Block
-13. Hide Dead Entities
-14. Disable Glowing
-15. Stop Shovel Swinging
-16. Stop Ender Pearl Swing
-17. Recipe Book
-18. Hide Offhand
-19. Centered Crosshair
-20. Fullbright
-21. Third Person Crosshair
-22. Container Size
-23. Hide Cooldowns
-24. Disable Attached Arrows
-25. Item Animations
-26. Disable Enchantment Glint
-27. Ender Pearl Trajectory
+9. Render Optimizer
+10. Hide Players
+11. Sword Block
+12. Hide Dead Entities
+13. Disable Glowing
+14. Stop Shovel Swinging
+15. Stop Ender Pearl Swing
+16. Recipe Book
+17. Hide Offhand
+18. Centered Crosshair
+19. Fullbright
+20. Third Person Crosshair
+21. Container Size
+22. Hide Cooldowns
+23. Disable Attached Arrows
+24. Item Animations
+25. Disable Enchantment Glint
+26. Ender Pearl Trajectory
 
 # SKYBLOCK:
 
@@ -69,13 +68,14 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 
 # MISC:
 
-1. No Cursor Reset
-2. Borderless Fullscreen
-3. Auto Copy Screenshot
-4. Peek Chat
-5. Hide Front View 
-6. Leather Hex Tooltip
-7. *Static Enabled Colour*
-8. Inventory Search
-9. Time Changer
-10. Hide Nametag Health
+1. Auto Sprint
+2. No Cursor Reset
+3. Borderless Fullscreen
+4. Auto Copy Screenshot
+5. Peek Chat
+6. Hide Front View 
+7. Leather Hex Tooltip
+8. *Static Enabled Colour*
+9. Inventory Search
+10. Time Changer
+11. Hide Nametag Health

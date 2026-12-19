@@ -86,7 +86,6 @@ public final class FeatureRegistry {
                 MenuFeature.of("fastCrouch", "Fast Crouch", "Instant local crouching camera transition."),
                 MenuFeature.of("noItemPlace", "No Item Place",
                         "Hide the block-place hand animation on Hypixel SkyBlock only; placing blocks still works."),
-                MenuFeature.of("autoSprint", "Auto Sprint", "Automatically sprint while moving forward."),
                 MenuFeature.of("renderOptimizer", "Render Optimizer",
                         "Choose which optional world entities to hide from rendering. Right-click for switches.",
                         flag("optimizerArmorStands", "Armor Stands 32m+", "Skip distant armour stands beyond 32 blocks."),
@@ -246,6 +245,7 @@ public final class FeatureRegistry {
 
     private static List<MenuFeature> misc(ScreenActions screen) {
         return List.of(
+                MenuFeature.of("autoSprint", "Auto Sprint", "Automatically sprint while moving forward."),
                 MenuFeature.of("noCursorReset", "No Cursor Reset", "Keep cursor position when opening inventories."),
                 MenuFeature.of("borderlessFullscreen", "Borderless Fullscreen",
                         "Use a borderless window instead of exclusive fullscreen (turns off Minecraft's Exclusive Fullscreen video option)."),

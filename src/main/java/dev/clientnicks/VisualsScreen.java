@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,53 +19,59 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * The /hael9 menu: four scrollable columns of features from {@link FeatureRegistry}. Left-click
- * toggles a feature, right-click expands its options, and the box at the bottom filters by name.
+ * The /hael9 menu, drawn as a compact dark click GUI: one small floating panel per category from
+ * {@link FeatureRegistry}. Drag a panel by its header and right-click the header to fold it.
+ * Left-click toggles a feature, right-click expands its options, and the box at the bottom filters
+ * by name. Panel positions and folds are saved in the {@code gui} section of the config.
  *
  * <p>Everything is drawn by hand each frame. While drawing, every clickable area is recorded as a
- * {@link Hit}, and clicks are matched against that list.
+ * {@link Hit}, and clicks are matched against that list, topmost first.
  */
 public final class VisualsScreen extends Screen implements FeatureRegistry.ScreenActions {
     // Minecraft 26.3 reports mouse buttons as SDL numbers.
     private static final int LEFT_BUTTON = 1;
     private static final int RIGHT_BUTTON = 3;
 
-    private static final int COLUMNS = 4;
-    private static final int SIDE_MARGIN = 8;
-    private static final int COLUMN_GAP = 7;
-    private static final int HEADER_Y = 38;
-    private static final int LIST_TOP = 66;
-    private static final int ROW_HEIGHT = 17;
-    private static final int ROW_STEP = 18;
-    private static final int STEPPER_HEIGHT = 18;
-    private static final int SEARCH_MAX_WIDTH = 235;
+    private static final int PANEL_WIDTH = 112;
+    private static final int PANEL_GAP = 6;
+    private static final int MARGIN = 6;
+    private static final int HEADER_HEIGHT = 16;
+    private static final int ROW_HEIGHT = 13;
+    private static final int OPTION_HEIGHT = 12;
+    private static final int OPTION_INDENT = 4;
+    private static final int FOOTER_HEIGHT = 4;
+    private static final int SEARCH_WIDTH = 150;
+    private static final int SEARCH_HEIGHT = 15;
+    private static final int SEARCH_SPACE = 28;
+    private static final int SCROLL_STEP = ROW_HEIGHT * 2;
 
-    private static final int TEXT = 0xFFF0F5F8;
-    private static final int ROW_OFF = 0xE9131C24;
-    private static final int ROW_OFF_SUB = 0xED22313B;
-    private static final int ROW_HOVER = 0xE9314958;
-    private static final int ACTION = 0xE72B3D49;
-    private static final int STEPPER = 0xE7273841;
-    private static final int ENABLED_STATIC = 0xB01C3744;
-    private static final int ENABLED_HOVER_TINT = 0x5562B8DE;
-    private static final int ENABLED_EDGE = 0xFFF5FFFF;
-    private static final int HEADER_FILL = 0xF00C1118;
-    private static final int HEADER_ACCENT = 0xFF62B8DE;
-    private static final int SCROLLBAR = 0xFF6DC7E8;
-    private static final int TOOLTIP_FILL = 0xFC0A1119;
-    private static final int TOOLTIP_EDGE = 0xFF5AB7D8;
+    // A dark tonal palette with a cyan accent.
+    private static final int SURFACE = 0xF2101416;
+    private static final int BODY = 0xC0101416;
+    private static final int SURFACE_HIGH = 0xFF2A2F31;
+    private static final int HOVER = 0x16FFFFFF;
+    private static final int ACCENT_CONTAINER = 0xE6004F52;
+    private static final int ACCENT = 0xFF4FD8E0;
+    private static final int TEXT = 0xFFE0E3E3;
+    private static final int TEXT_DIM = 0xFFA9B4B5;
+    private static final int OUTLINE = 0xFF4A5557;
+    private static final int SHADOW = 0x18000000;
     private static final int HEX_VALID = 0xFF99FFED;
     private static final int HEX_INVALID = 0xFFFFBB99;
 
     private final List<FeatureRegistry.Column> columns = FeatureRegistry.columns(this);
+    private final Panel[] panels = new Panel[columns.size()];
+    /** Panel indexes from back to front. */
+    private final List<Integer> order = new ArrayList<>();
     private final Set<String> expanded = new HashSet<>();
     private final List<Hit> hits = new ArrayList<>();
-    private final int[] scroll = new int[COLUMNS];
-    private final int[] scrollMax = new int[COLUMNS];
     private EditBox search;
     private String tooltip;
     private int hoverX;
     private int hoverY;
+    private int dragging = -1;
+    private int dragOffsetX;
+    private int dragOffsetY;
     private boolean capturingPeek;
     /** The extended-option key of the hex colour being typed, or null. */
     private String colorKey;
@@ -73,16 +80,45 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
 
     public VisualsScreen() {
         super(Component.literal("hael9"));
+        Properties saved = Hael9Config.section(Hael9Config.GUI);
+        for (int i = 0; i < panels.length; i++) {
+            String key = columns.get(i).title().toLowerCase(Locale.ROOT);
+            Panel panel = new Panel();
+            panel.x = parse(saved.getProperty(key + ".x"), MARGIN + i * (PANEL_WIDTH + PANEL_GAP));
+            panel.y = parse(saved.getProperty(key + ".y"), MARGIN);
+            panel.open = !"false".equals(saved.getProperty(key + ".open"));
+            panels[i] = panel;
+            order.add(i);
+        }
+    }
+
+    private static int parse(String value, int fallback) {
+        try {
+            return value == null ? fallback : Integer.parseInt(value.trim());
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    private void saveLayout() {
+        Properties out = new Properties();
+        for (int i = 0; i < panels.length; i++) {
+            String key = columns.get(i).title().toLowerCase(Locale.ROOT);
+            out.setProperty(key + ".x", Integer.toString(panels[i].x));
+            out.setProperty(key + ".y", Integer.toString(panels[i].y));
+            out.setProperty(key + ".open", Boolean.toString(panels[i].open));
+        }
+        Hael9Config.saveSection(Hael9Config.GUI, out);
     }
 
     @Override
     protected void init() {
         String query = search == null ? "" : search.getValue();
         super.init();
-        int boxWidth = searchWidth();
-        search = new EditBox(font, (width - boxWidth) / 2, searchY(), boxWidth, 18, Component.literal("Search Features"));
+        search = new EditBox(font, searchX() + 5, searchY() + 4, SEARCH_WIDTH - 10, 9, Component.literal("Search..."));
+        search.setBordered(false);
         search.setMaxLength(60);
-        search.setHint(Component.literal("Search Features"));
+        search.setHint(Component.literal("Search..."));
         search.setValue(query);
     }
 
@@ -110,28 +146,18 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
 
     // ---- Layout --------------------------------------------------------------------------
 
-    private int columnWidth() {
-        return (width - SIDE_MARGIN * 2 - COLUMN_GAP * (COLUMNS - 1)) / COLUMNS;
-    }
-
-    private int columnX(int column) {
-        return SIDE_MARGIN + column * (columnWidth() + COLUMN_GAP);
-    }
-
-    private int listBottom() {
-        return height - 8;
-    }
-
-    private int searchWidth() {
-        return Math.min(SEARCH_MAX_WIDTH, Math.max(110, width - 28));
+    private int searchX() {
+        return (width - SEARCH_WIDTH) / 2;
     }
 
     private int searchY() {
-        return Math.max(30, height - 32);
+        return height - SEARCH_SPACE + 6;
     }
 
-    private boolean visible(int y, int rowHeight) {
-        return y + rowHeight >= LIST_TOP && y <= listBottom();
+    /** Keeps a panel's header on screen after a resize or drag. */
+    private void clampPanel(Panel panel) {
+        panel.x = clamp(panel.x, 0, Math.max(0, width - PANEL_WIDTH));
+        panel.y = clamp(panel.y, 0, Math.max(0, height - SEARCH_SPACE - HEADER_HEIGHT - FOOTER_HEIGHT));
     }
 
     private boolean hovered(int x, int y, int w, int h) {
@@ -144,6 +170,14 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 || feature.label().toLowerCase(Locale.ROOT).contains(query);
     }
 
+    private int featureHeight(MenuFeature feature) {
+        int h = ROW_HEIGHT;
+        if (expanded.contains(feature.id())) {
+            h += feature.options().size() * OPTION_HEIGHT + 2;
+        }
+        return h;
+    }
+
     // ---- Drawing -------------------------------------------------------------------------
 
     private void rect(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
@@ -152,29 +186,44 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         }
     }
 
-    private void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-        g.text(font, text, x, y, color, true);
+    /** A rectangle with 2px rounded corners on the top, the bottom or both. */
+    private void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color, boolean top, boolean bottom) {
+        if (h < 4) {
+            rect(g, x, y, w, h, color);
+            return;
+        }
+        int inner = h;
+        int innerY = y;
+        if (top) {
+            rect(g, x + 2, y, w - 4, 1, color);
+            rect(g, x + 1, y + 1, w - 2, 1, color);
+            inner -= 2;
+            innerY += 2;
+        }
+        if (bottom) {
+            rect(g, x + 1, y + h - 2, w - 2, 1, color);
+            rect(g, x + 2, y + h - 1, w - 4, 1, color);
+            inner -= 2;
+        }
+        rect(g, x, innerY, w, inner, color);
     }
 
-    private void rainbow(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
+    private void outline(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+        rect(g, x, y, w, 1, color);
+        rect(g, x, y + h - 1, w, 1, color);
+        rect(g, x, y + 1, 1, h - 2, color);
+        rect(g, x + w - 1, y + 1, 1, h - 2, color);
+    }
+
+    private void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
+        g.text(font, text, x, y, color, false);
+    }
+
+    private void rainbow(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         long now = System.currentTimeMillis();
         for (int i = 0; i < w; i += 4) {
             int rgb = Rainbow.color(now, NickManager.speed, NickManager.saturation, i * 0.85f + x * 0.15f, 0);
-            rect(g, x + i, y, Math.min(4, w - i), h, 0xEE000000 | rgb);
-        }
-        if (hover) {
-            rect(g, x, y, w, h, 0x26000000);
-        }
-    }
-
-    private void enabledFill(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
-        if (VisualSettings.get("staticEnabledColor")) {
-            rect(g, x, y, w, h, ENABLED_STATIC);
-            if (hover) {
-                rect(g, x, y, w, h, ENABLED_HOVER_TINT);
-            }
-        } else {
-            rainbow(g, x, y, w, h, hover);
+            rect(g, x + i, y, Math.min(4, w - i), h, 0x99000000 | rgb);
         }
     }
 
@@ -205,67 +254,130 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         hoverY = mouseY;
         tooltip = null;
         hits.clear();
-        rect(g, 0, 0, width, height, 0x65000000);
-        drawTitle(g);
-        int columnWidth = columnWidth();
-        for (int c = 0; c < COLUMNS; c++) {
-            FeatureRegistry.Column column = columns.get(c);
-            int x = columnX(c);
-            drawHeader(g, column.title(), x, columnWidth);
-            int y = LIST_TOP - scroll[c];
-            for (MenuFeature feature : column.features()) {
-                if (matchesSearch(feature)) {
-                    y = drawFeature(g, feature, x, y, columnWidth);
-                }
-            }
-            scrollMax[c] = Math.max(0, y + scroll[c] - listBottom() + 4);
-            scroll[c] = Math.min(scroll[c], scrollMax[c]);
-            drawScrollbar(g, c, x + columnWidth - 3);
+        rect(g, 0, 0, width, height, 0x40000000);
+        if (dragging >= 0) {
+            panels[dragging].x = mouseX - dragOffsetX;
+            panels[dragging].y = mouseY - dragOffsetY;
         }
-        search.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+        for (int index : order) {
+            drawPanel(g, index);
+        }
+        drawSearch(g, mouseX, mouseY, partialTick);
         drawTooltip(g, mouseX, mouseY);
     }
 
-    private void drawTitle(GuiGraphicsExtractor g) {
-        String title = "hael9";
-        int x = (width - font.width(title)) / 2;
-        long now = System.currentTimeMillis();
-        for (int i = 0; i < title.length(); i++) {
-            String letter = title.substring(i, i + 1);
-            text(g, letter, x, 12, 0xFF000000 | Rainbow.color(now, NickManager.speed, NickManager.saturation, i * 7, 0));
-            x += font.width(letter);
+    private void drawPanel(GuiGraphicsExtractor g, int index) {
+        Panel panel = panels[index];
+        clampPanel(panel);
+        FeatureRegistry.Column column = columns.get(index);
+        int x = panel.x;
+        int y = panel.y;
+        int w = PANEL_WIDTH;
+
+        List<MenuFeature> shown = new ArrayList<>();
+        int content = 0;
+        for (MenuFeature feature : column.features()) {
+            if (matchesSearch(feature)) {
+                shown.add(feature);
+                content += featureHeight(feature);
+            }
         }
-    }
+        int maxBody = Math.max(ROW_HEIGHT, height - SEARCH_SPACE - y - HEADER_HEIGHT - FOOTER_HEIGHT);
+        int body = panel.open ? Math.min(content, maxBody) : 0;
+        panel.scrollMax = Math.max(0, content - body);
+        panel.scroll = clamp(panel.scroll, 0, panel.scrollMax);
+        int total = HEADER_HEIGHT + body + FOOTER_HEIGHT;
+        panel.height = total;
 
-    private void drawHeader(GuiGraphicsExtractor g, String title, int x, int w) {
-        rect(g, x, HEADER_Y, w, 24, HEADER_FILL);
-        rect(g, x, HEADER_Y, w, 2, HEADER_ACCENT);
-        text(g, title, x + (w - font.width(title)) / 2, HEADER_Y + 8, TEXT);
-    }
-
-    private void drawScrollbar(GuiGraphicsExtractor g, int column, int x) {
-        if (scrollMax[column] <= 0) {
-            return;
+        // Soft shadow, then a blocker so clicks in the panel never reach panels behind it.
+        for (int s = 1; s <= 3; s++) {
+            rounded(g, x - s, y - s + 1, w + s * 2, total + s * 2, SHADOW, true, true);
         }
-        int track = height - LIST_TOP - 8;
-        int thumb = Math.max(12, track * track / (track + scrollMax[column]));
-        int y = LIST_TOP + (track - thumb) * scroll[column] / scrollMax[column];
-        rect(g, x, y, 2, thumb, SCROLLBAR);
+        hits.add(new Hit(x, y, w, total, null, null));
+
+        // Header: drag with left, fold with right.
+        rounded(g, x, y, w, HEADER_HEIGHT, SURFACE, true, false);
+        String title = column.title();
+        text(g, title, x + (w - font.width(title)) / 2, y + 4, TEXT);
+        String count = Integer.toString(shown.size());
+        text(g, count, x + w - 6 - font.width(count), y + 4, TEXT_DIM);
+        hits.add(new Hit(x, y, w, HEADER_HEIGHT, () -> startDrag(index), () -> toggleFold(index)));
+
+        int bodyTop = y + HEADER_HEIGHT;
+        if (body > 0) {
+            rect(g, x, bodyTop, w, body, BODY);
+            int rowY = bodyTop - panel.scroll;
+            for (MenuFeature feature : shown) {
+                rowY = drawFeature(g, feature, x, rowY, w, bodyTop, bodyTop + body);
+            }
+            if (panel.scrollMax > 0) {
+                int thumb = Math.max(8, body * body / content);
+                int thumbY = bodyTop + (body - thumb) * panel.scroll / panel.scrollMax;
+                rect(g, x + w - 2, thumbY, 1, thumb, ACCENT);
+            }
+        }
+        rounded(g, x, bodyTop + body, w, FOOTER_HEIGHT, SURFACE, false, true);
     }
 
-    private int drawFeature(GuiGraphicsExtractor g, MenuFeature feature, int x, int y, int w) {
+    private void startDrag(int index) {
+        dragging = index;
+        dragOffsetX = hoverX - panels[index].x;
+        dragOffsetY = hoverY - panels[index].y;
+        order.remove(Integer.valueOf(index));
+        order.add(index);
+    }
+
+    private void toggleFold(int index) {
+        panels[index].open = !panels[index].open;
+        saveLayout();
+    }
+
+    /** True when a row lies fully inside the visible part of a panel body. */
+    private static boolean inside(int y, int h, int top, int bottom) {
+        return y >= top && y + h <= bottom;
+    }
+
+    private int drawFeature(GuiGraphicsExtractor g, MenuFeature feature, int x, int y, int w, int top, int bottom) {
         boolean open = expanded.contains(feature.id());
-        String marker = feature.expandable() ? (open ? "v" : "+") : "";
-        drawSwitch(g, x, y, w, 0, feature.label(), feature.help(), feature.enabled().getAsBoolean(), marker,
-                feature.toggle(), feature.expandable() ? () -> toggleExpanded(feature.id()) : null);
-        y += ROW_STEP;
+        if (inside(y, ROW_HEIGHT, top, bottom)) {
+            boolean on = feature.enabled().getAsBoolean();
+            boolean hover = hovered(x, y, w, ROW_HEIGHT);
+            if (on) {
+                if (VisualSettings.get("staticEnabledColor")) {
+                    rect(g, x, y, w, ROW_HEIGHT, ACCENT_CONTAINER);
+                } else {
+                    rainbow(g, x, y, w, ROW_HEIGHT);
+                }
+                rect(g, x, y, 1, ROW_HEIGHT, ACCENT);
+            }
+            if (hover) {
+                rect(g, x, y, w, ROW_HEIGHT, HOVER);
+            }
+            int labelWidth = w - 8 - (feature.expandable() ? 10 : 0);
+            text(g, fit(feature.label(), labelWidth), x + 5, y + 3, on ? TEXT : TEXT_DIM);
+            if (feature.expandable()) {
+                text(g, open ? "-" : "+", x + w - 9, y + 3, TEXT_DIM);
+            }
+            hits.add(new Hit(x, y, w, ROW_HEIGHT, feature.toggle(),
+                    feature.expandable() ? () -> toggleExpanded(feature.id()) : null));
+            if (hover) {
+                tooltip = feature.help() != null ? feature.help() : feature.label();
+            }
+        }
+        y += ROW_HEIGHT;
         if (!open) {
             return y;
         }
+        int optionX = x + OPTION_INDENT;
+        int optionW = w - OPTION_INDENT * 2;
+        y += 1;
         for (MenuOption option : feature.options()) {
-            y = drawOption(g, option, x, y, w);
+            if (inside(y, OPTION_HEIGHT, top, bottom)) {
+                drawOption(g, option, optionX, y, optionW);
+            }
+            y += OPTION_HEIGHT;
         }
-        return y;
+        return y + 1;
     }
 
     private void toggleExpanded(String id) {
@@ -274,102 +386,102 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         }
     }
 
-    /** Draws a feature row (indent 0) or a sub-switch (indent 1). */
-    private void drawSwitch(GuiGraphicsExtractor g, int x, int y, int w, int indent, String label, String help,
-                            boolean on, String marker, Runnable leftClick, Runnable rightClick) {
-        if (!visible(y, ROW_HEIGHT)) {
-            return;
-        }
-        boolean hover = hovered(x, y, w, ROW_HEIGHT);
-        if (on) {
-            enabledFill(g, x, y, w, ROW_HEIGHT, hover);
-            rect(g, x, y, 2, ROW_HEIGHT, ENABLED_EDGE);
-        } else {
-            rect(g, x, y, w, ROW_HEIGHT, hover ? ROW_HOVER : (indent == 0 ? ROW_OFF : ROW_OFF_SUB));
-        }
-        if (marker.isEmpty() && on) {
-            marker = "-";
-        }
-        int textColor = EnabledFeatureColors.textColor(on);
-        int labelWidth = w - 17 - indent * 5 - (marker.isEmpty() ? 0 : 10);
-        text(g, fit(label, labelWidth), x + 6 + indent * 5, y + 4, textColor);
-        if (!marker.isEmpty()) {
-            text(g, marker, x + w - 11, y + 4, textColor);
-        }
-        hits.add(new Hit(x, y, w, ROW_HEIGHT, leftClick, rightClick));
-        if (hover) {
-            tooltip = help != null ? help : label;
-        }
-    }
-
-    private int drawOption(GuiGraphicsExtractor g, MenuOption option, int x, int y, int w) {
-        int subX = x + 6;
-        int subW = w - 6;
+    private void drawOption(GuiGraphicsExtractor g, MenuOption option, int x, int y, int w) {
+        boolean hover = hovered(x, y, w, OPTION_HEIGHT);
         switch (option) {
             case MenuOption.Toggle toggle -> {
-                drawSwitch(g, subX, y, subW, 1, toggle.label(), toggle.help(), toggle.enabled().getAsBoolean(), "",
-                        toggle.flip(), null);
-                return y + ROW_STEP;
+                boolean on = toggle.enabled().getAsBoolean();
+                if (hover) {
+                    rect(g, x, y, w, OPTION_HEIGHT, HOVER);
+                }
+                int box = 7;
+                int boxY = y + (OPTION_HEIGHT - box) / 2;
+                if (on) {
+                    rect(g, x + 1, boxY, box, box, ACCENT);
+                } else {
+                    outline(g, x + 1, boxY, box, box, OUTLINE);
+                }
+                text(g, fit(toggle.label(), w - 14), x + 12, y + 2, on ? TEXT : TEXT_DIM);
+                hits.add(new Hit(x, y, w, OPTION_HEIGHT, toggle.flip(), null));
+                if (hover) {
+                    tooltip = toggle.help();
+                }
             }
             case MenuOption.Stepper stepper -> {
-                if (visible(y, STEPPER_HEIGHT)) {
-                    rect(g, subX, y, subW, STEPPER_HEIGHT, STEPPER);
-                    text(g, fit(stepper.label() + ": " + stepper.value().get(), subW - 46), x + 10, y + 5, TEXT);
-                    text(g, "-", x + w - 34, y + 5, TEXT);
-                    text(g, "+", x + w - 15, y + 5, TEXT);
-                    hits.add(new Hit(x + w - 41, y, 20, STEPPER_HEIGHT, () -> stepper.step().accept(-1), null));
-                    hits.add(new Hit(x + w - 21, y, 20, STEPPER_HEIGHT, () -> stepper.step().accept(1), null));
-                    if (hovered(subX, y, subW, STEPPER_HEIGHT)) {
-                        tooltip = stepper.help();
-                    }
+                String value = stepper.value().get();
+                int valueW = font.width(value);
+                int plusX = x + w - 7;
+                int valueX = plusX - 4 - valueW;
+                int minusX = valueX - 9;
+                text(g, fit(stepper.label(), minusX - x - 4), x + 1, y + 2, TEXT_DIM);
+                boolean minusHover = hovered(minusX - 2, y, 9, OPTION_HEIGHT);
+                boolean plusHover = hovered(plusX - 2, y, 9, OPTION_HEIGHT);
+                text(g, "-", minusX, y + 2, minusHover ? ACCENT : TEXT_DIM);
+                text(g, value, valueX, y + 2, TEXT);
+                text(g, "+", plusX, y + 2, plusHover ? ACCENT : TEXT_DIM);
+                hits.add(new Hit(minusX - 2, y, 9, OPTION_HEIGHT, () -> stepper.step().accept(-1),
+                        () -> stepper.step().accept(-1)));
+                hits.add(new Hit(plusX - 2, y, 9, OPTION_HEIGHT, () -> stepper.step().accept(1),
+                        () -> stepper.step().accept(1)));
+                if (hover) {
+                    tooltip = stepper.help();
                 }
-                return y + STEPPER_HEIGHT + 1;
             }
             case MenuOption.Button button -> {
-                drawAction(g, subX, y, subW, button.label(), button.help(), TEXT, button.press());
-                return y + ROW_STEP;
+                rect(g, x, y, w, OPTION_HEIGHT - 1, hover ? SURFACE_HIGH : 0xFF1C2123);
+                outline(g, x, y, w, OPTION_HEIGHT - 1, hover ? ACCENT : OUTLINE);
+                String label = fit(button.label(), w - 6);
+                text(g, label, x + (w - font.width(label)) / 2, y + 2, TEXT);
+                hits.add(new Hit(x, y, w, OPTION_HEIGHT, button.press(), null));
+                if (hover) {
+                    tooltip = button.help();
+                }
             }
             case MenuOption.Info info -> {
-                drawAction(g, subX, y, subW, info.label(), info.help(), TEXT, null);
-                return y + ROW_STEP;
+                text(g, fit(info.label(), w - 2), x + 1, y + 2, TEXT_DIM);
+                if (hover) {
+                    tooltip = info.help();
+                }
             }
             case MenuOption.HexColor color -> {
                 boolean editing = color.key().equals(colorKey);
                 String value = editing ? colorDraft + "_" : AddonOptions.get(color.key());
-                int textColor = editing ? (AddonOptions.valid(color.key(), colorDraft) ? HEX_VALID : HEX_INVALID) : TEXT;
-                drawAction(g, subX, y, subW, color.label() + ": " + value, color.help(), textColor,
-                        () -> beginColorEdit(color.key()));
-                return y + ROW_STEP;
+                int valueColor = editing ? (AddonOptions.valid(color.key(), colorDraft) ? HEX_VALID : HEX_INVALID) : TEXT;
+                if (hover) {
+                    rect(g, x, y, w, OPTION_HEIGHT, HOVER);
+                }
+                int swatch = 0xFF000000 | AddonOptions.color(color.key(), 0xFFFFFFFF);
+                rect(g, x + 1, y + 2, 7, 7, swatch);
+                outline(g, x + 1, y + 2, 7, 7, OUTLINE);
+                int valueX = x + w - 1 - font.width(value);
+                text(g, fit(color.label(), valueX - x - 16), x + 12, y + 2, TEXT_DIM);
+                text(g, value, valueX, y + 2, valueColor);
+                hits.add(new Hit(x, y, w, OPTION_HEIGHT, () -> beginColorEdit(color.key()), null));
+                if (hover) {
+                    tooltip = color.help();
+                }
             }
         }
     }
 
-    private void drawAction(GuiGraphicsExtractor g, int x, int y, int w, String label, String help, int textColor,
-                            Runnable press) {
-        if (!visible(y, ROW_HEIGHT)) {
-            return;
-        }
-        boolean hover = hovered(x, y, w, ROW_HEIGHT);
-        rect(g, x, y, w, ROW_HEIGHT, hover && press != null ? ROW_HOVER : ACTION);
-        text(g, fit(label, w - 12), x + 6, y + 4, textColor);
-        if (press != null) {
-            hits.add(new Hit(x, y, w, ROW_HEIGHT, press, null));
-        }
-        if (hover) {
-            tooltip = help;
-        }
+    private void drawSearch(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        int x = searchX();
+        int y = searchY();
+        rounded(g, x - 1, y - 1, SEARCH_WIDTH + 2, SEARCH_HEIGHT + 2, search.isFocused() ? ACCENT : OUTLINE, true, true);
+        rounded(g, x, y, SEARCH_WIDTH, SEARCH_HEIGHT, SURFACE, true, true);
+        search.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
     }
 
     private void drawTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        if (tooltip == null || tooltip.isEmpty()) {
+        if (tooltip == null || tooltip.isEmpty() || dragging >= 0) {
             return;
         }
-        int maxWidth = Math.min(width - 12, Math.max(120, Math.min(340, font.width(tooltip) + 14)));
+        int maxWidth = Math.min(width - 12, Math.max(100, Math.min(220, font.width(tooltip) + 12)));
         List<String> lines = new ArrayList<>();
         String rest = tooltip;
-        while (font.width(rest) > maxWidth - 13 && rest.contains(" ")) {
+        while (font.width(rest) > maxWidth - 10 && rest.contains(" ")) {
             int end = rest.length();
-            while (end > 1 && font.width(rest.substring(0, end)) > maxWidth - 13) {
+            while (end > 1 && font.width(rest.substring(0, end)) > maxWidth - 10) {
                 end--;
             }
             int space = rest.lastIndexOf(' ', end);
@@ -380,17 +492,21 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             rest = rest.substring(Math.min(rest.length(), space + 1));
         }
         lines.add(rest);
-        int boxWidth = 12;
+        int boxWidth = 10;
         for (String line : lines) {
-            boxWidth = Math.max(boxWidth, font.width(line) + 12);
+            boxWidth = Math.max(boxWidth, font.width(line) + 10);
         }
-        int boxHeight = lines.size() * 12 + 8;
-        int x = clamp(mouseX + 12, 2, Math.max(2, width - boxWidth - 2));
-        int y = clamp(mouseY + 10, 2, Math.max(2, height - boxHeight - 2));
-        rect(g, x, y, boxWidth, boxHeight, TOOLTIP_FILL);
-        rect(g, x, y, boxWidth, 1, TOOLTIP_EDGE);
+        int boxHeight = lines.size() * 10 + 6;
+        int x = mouseX + 10;
+        if (x + boxWidth > width - 2) {
+            x = mouseX - 10 - boxWidth;
+        }
+        x = clamp(x, 2, Math.max(2, width - boxWidth - 2));
+        int y = clamp(mouseY + 4, 2, Math.max(2, height - boxHeight - 2));
+        rounded(g, x - 1, y - 1, boxWidth + 2, boxHeight + 2, OUTLINE, true, true);
+        rounded(g, x, y, boxWidth, boxHeight, 0xFA161B1D, true, true);
         for (int i = 0; i < lines.size(); i++) {
-            text(g, lines.get(i), x + 6, y + 4 + i * 12, TEXT);
+            text(g, lines.get(i), x + 5, y + 4 + i * 10, TEXT);
         }
     }
 
@@ -496,6 +612,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         return super.charTyped(event);
     }
 
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (SlotBinding.captureMouse(event)) {
@@ -505,8 +622,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         finishColorEdit(true);
         double x = event.x();
         double y = event.y();
-        boolean onSearch = x >= search.getX() && x < search.getX() + search.getWidth()
-                && y >= search.getY() && y < search.getY() + search.getHeight();
+        boolean onSearch = x >= searchX() && x < searchX() + SEARCH_WIDTH && y >= searchY() && y < searchY() + SEARCH_HEIGHT;
         search.setFocused(onSearch);
         if (onSearch) {
             search.onClick(event, doubleClick);
@@ -535,12 +651,22 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     }
 
     @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragging >= 0) {
+            dragging = -1;
+            saveLayout();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        int columnWidth = columnWidth();
-        for (int c = 0; c < COLUMNS; c++) {
-            int x = columnX(c);
-            if (mouseX >= x && mouseX < x + columnWidth) {
-                scroll[c] = clamp(scroll[c] - (int) Math.signum(scrollY) * 25, 0, scrollMax[c]);
+        for (int i = order.size() - 1; i >= 0; i--) {
+            Panel panel = panels[order.get(i)];
+            if (mouseX >= panel.x && mouseX < panel.x + PANEL_WIDTH
+                    && mouseY >= panel.y && mouseY < panel.y + panel.height) {
+                panel.scroll = clamp(panel.scroll - (int) Math.signum(scrollY) * SCROLL_STEP, 0, panel.scrollMax);
                 return true;
             }
         }
@@ -552,7 +678,21 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         LbTickInput.cancel();
         SlotBinding.cancelCapture();
         finishColorEdit(false);
+        if (dragging >= 0) {
+            dragging = -1;
+            saveLayout();
+        }
         super.removed();
+    }
+
+    /** One category panel's position and state. */
+    private static final class Panel {
+        int x;
+        int y;
+        boolean open = true;
+        int scroll;
+        int scrollMax;
+        int height;
     }
 
     private record Hit(int x, int y, int w, int h, Runnable leftClick, Runnable rightClick) {
