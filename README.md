@@ -36,7 +36,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 14. Stop Shovel Swinging
 15. Stop Ender Pearl Swing
 16. Recipe Book
-17. Hide Offhand
+17. Hide Offhand Icon
 18. Centered Crosshair
 19. Fullbright
 20. Third Person Crosshair
@@ -44,15 +44,15 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 22. Hide Cooldowns
 23. Disable Attached Arrows
 24. Item Animations
-25. Disable Enchantment Glint
-26. Ender Pearl Trajectory
+25. Enchant Shimmer
+26. Epearl Trajectory
 
 # SKYBLOCK:
 
 1. Command Keybinds
-2. Item Rarity Showcase
+2. Item Rarity
 3. Old Symbols
-4. Compact Damage Numbers
+4. Compact Damage
 5. Skyblock Levels
 6. Old Master Star
 7. Slot Binding
@@ -62,7 +62,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 # DUNGEONS:
 
 1. LB Timer
-2. Star Mob Highlight
+2. Star Mob ESP
 3. Room Alerts
 4. Mage Beam
 
@@ -71,11 +71,11 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 1. Auto Sprint
 2. No Cursor Reset
 3. Borderless Fullscreen
-4. Auto Copy Screenshot
+4. Copy Screenshot
 5. Peek Chat
 6. Hide Front View 
 7. Leather Hex Tooltip
-8. *Static Enabled Colour*
+8. *Static Color*
 9. Inventory Search
 10. Time Changer
-11. Hide Nametag Health
+11. Hide Health
