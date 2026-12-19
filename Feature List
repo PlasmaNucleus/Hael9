@@ -15,8 +15,8 @@ Hide Players
 Sword Block
 Hide Dead Entities
 Disable Glowing
-Stop Shovel Swinging
-Stop Ender Pearl Swing
+Shovel Swing
+Epearl Swing
 Recipe Book
 Hide Offhand Icon
 Centered Crosshair
@@ -24,14 +24,14 @@ Fullbright
 Third Person Crosshair
 Container Size
 Hide Cooldowns
-Disable Attached Arrows
+Attached Arrows
 Item Animations
 Enchant Shimmer
 Epearl Trajectory
 
 # SKYBLOCK:
 
-Command Keybinds
+Cmd Keybinds
 Item Rarity
 Old Symbols
 Compact Damage
@@ -52,7 +52,7 @@ Mage Beam
 
 Auto Sprint
 No Cursor Reset
-Borderless Fullscreen
+Borderless
 Copy Screenshot
 Peek Chat
 Hide Front View 
