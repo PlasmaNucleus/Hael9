@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -19,7 +20,7 @@ import net.minecraft.world.item.component.ItemLore;
 /**
  * Rag Axe: alerts when the Ragnarock Axe ability is cast or cancelled, and reports the strength it gave.
  *
- * <p>A finished cast is heard as a wolf death sound at pitch 1.4920635 while holding the axe; a cancelled
+ * <p>A finished cast is heard as Hypixel's wolf howl sound at pitch 1.4920635 while holding the axe; a cancelled
  * cast is the "Ragnarock was cancelled due to ..." chat line. Same detection as Odin's Ragnarock module
  * (github.com/odtheking/Odin, BSD-3).
  */
@@ -50,13 +51,19 @@ public final class RagAxe {
     public static void onChat(Component message) {
         if (message == null || !VisualSettings.get(FEATURE) || !AddonOptions.yes("ragFailAlert")) return;
         String text = message.getString().replaceAll("§.", "").strip();
-        if (CANCELLED.matcher(text).matches()) show(FAILED, 0xFFFF5555);
+        if (CANCELLED.matcher(text).find()) show(FAILED, 0xFFFF5555);
     }
 
-    public static void onSound(ClientboundSoundPacket packet) {
-        if (!VisualSettings.get(FEATURE) || packet.getPitch() != CAST_PITCH) return;
+    /** Called on the client thread for every incoming packet. */
+    public static void onPacket(Packet<?> raw) {
+        if (raw instanceof ClientboundSoundPacket packet) onSound(packet);
+    }
+
+    private static void onSound(ClientboundSoundPacket packet) {
+        if (!VisualSettings.get(FEATURE) || Math.abs(packet.getPitch() - CAST_PITCH) > 0.001f) return;
+        // Hypixel plays its own "hypixel_skyblock:mob.wolf_howl1"/"2" sound (older: vanilla wolf death).
         String sound = packet.getSound().value().location().toString();
-        if (!sound.contains("wolf") || !sound.endsWith("death")) return;
+        if (!sound.contains("wolf_howl") && !(sound.contains("wolf") && sound.endsWith("death"))) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         ItemStack held = mc.player.getMainHandItem();
