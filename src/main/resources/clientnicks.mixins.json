@@ -5,6 +5,7 @@
   "client": [
     "HellstormUseMixin",
     "HellstormTickMixin",
+    "RagAxeSoundMixin",
     "SearchGuardAbstractRecipeBookScreenMixin",
     "SearchGuardAnvilScreenMixin",
     "SearchGuardCreativeModeInventoryScreenMixin",

@@ -27,7 +27,10 @@ public final class Hael9Events {
             LocalTime.apply();
         });
         ClientReceiveMessageEvents.ALLOW_GAME.register(RadioMessages::allow);
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> LbTimer.onChat(message));
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            LbTimer.onChat(message);
+            if (!overlay) RagAxe.onChat(message);
+        });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> LbTimer.onChat(message));
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             StarMobWorld.render(context);
