@@ -68,7 +68,7 @@ public final class RagAxe {
         boolean announce = AddonOptions.yes("ragAnnounce");
         if (!tell && !announce) return;
         int gained = (int) (strength(held) * 1.5);
-        if (tell) mc.gui.hud.chat.addClientSystemMessage(rainbowPrefix().append(
+        if (tell) mc.gui.hud.getChat().addClientSystemMessage(rainbowPrefix().append(
                 Component.literal(" Gained Strength: " + gained).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF)))));
         if (announce && mc.player.connection != null) mc.player.connection.sendCommand("pc [hael9] Gained Strength: " + gained);
     }
