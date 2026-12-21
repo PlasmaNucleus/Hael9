@@ -18,6 +18,10 @@ import net.minecraft.util.FormattedCharSink;
 public final class TextReplacer {
     public static boolean bypass;
     private static final int[] PALETTE;
+    /** Text in this exact colour is redrawn every frame with the polychromatic-name rainbow (see {@link #chroma}). */
+    private static final int CHROMA_MARKER = 0x55FFFE;
+    /** Set once a {@link #chroma} component exists, so text is only scanned for the marker after that. */
+    private static volatile boolean chromaUsed;
 
     private TextReplacer() {
     }
@@ -73,6 +77,20 @@ public final class TextReplacer {
         return new Seq(buf2);
     }
 
+    /**
+     * Text that animates exactly like a polychromatic nickname wherever it is drawn, chat included.
+     * It is tagged with a marker colour that {@link #transform} swaps for the live rainbow each frame.
+     */
+    public static MutableComponent chroma(String string) {
+        chromaUsed = true;
+        return Component.literal(string).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(CHROMA_MARKER)));
+    }
+
+    private static boolean isChroma(Style style) {
+        TextColor color = style == null ? null : style.getColor();
+        return color != null && color.getValue() == CHROMA_MARKER;
+    }
+
     public static FormattedCharSequence rainbowText(String string) {
         Buf buf = new Buf();
         string.codePoints().forEach(n -> buf.add(n, Style.EMPTY));
@@ -85,10 +103,10 @@ public final class TextReplacer {
         if (!bypass && LevelSettings.shouldHideCurrent()) {
             return false;
         }
-        if (bypass || VisualSettings.enabledEntries().length == 0) {
+        if (bypass) {
             return true;
         }
-        return false;
+        return VisualSettings.enabledEntries().length == 0 && !chromaUsed;
     }
 
     private static Buf transform(Buf buf) {
@@ -97,6 +115,25 @@ public final class TextReplacer {
         Buf buf2 = null;
         int n = 0;
         while (n < buf.n) {
+            if (chromaUsed && TextReplacer.isChroma(buf.st[n])) {
+                int end = n;
+                while (end < buf.n && TextReplacer.isChroma(buf.st[end])) {
+                    ++end;
+                }
+                if (buf2 == null) {
+                    buf2 = new Buf();
+                    for (int i = 0; i < n; ++i) {
+                        buf2.add(buf.cps[i], buf.st[i]);
+                    }
+                }
+                Buf run = new Buf();
+                for (int i = n; i < end; ++i) {
+                    run.add(buf.cps[i], buf.st[i]);
+                }
+                TextReplacer.applyRainbow(run, buf2);
+                n = end;
+                continue;
+            }
             NickEntry nickEntry = null;
             if (TextReplacer.isNameChar(buf.cps[n]) && (n == 0 || !TextReplacer.isNameChar(buf.cps[n - 1]))) {
                 for (NickEntry nickEntry2 : nickEntryArray) {

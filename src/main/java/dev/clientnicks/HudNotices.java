@@ -1,6 +1,5 @@
 package dev.clientnicks;
 
-import java.awt.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -23,14 +22,8 @@ public final class HudNotices {
         graphics.pose().pushMatrix();
         graphics.pose().translate(graphics.guiWidth() / 2.0f - width / 2.0f, graphics.guiHeight() * 0.444f - 4.5f * scale);
         graphics.pose().scale(scale, scale);
-        int x = 0;
-        long now = System.currentTimeMillis();
-        for (int i = 0; i < message.length(); ++i) {
-            String letter = message.substring(i, i + 1);
-            float hue = ((now % 4000L) / 4000.0f + i * 0.018f) % 1.0f;
-            graphics.text(mc.font, letter, x, 0, 0xFF000000 | Color.HSBtoRGB(hue, 0.65f, 1.0f));
-            x += mc.font.width(letter);
-        }
+        // Same rainbow, speed and saturation as polychromatic nicknames.
+        graphics.text(mc.font, TextReplacer.rainbowText(message), 0, 0, 0xFFFFFFFF, true);
         graphics.pose().popMatrix();
     }
 }
