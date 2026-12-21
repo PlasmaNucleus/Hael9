@@ -109,7 +109,7 @@ public final class FeatureRegistry {
                             }
                         },
                         List.of(
-                                flag("hidePlayersDistance", "By Distance", "Hide other players within the configured range."),
+                                flag("hidePlayersDistance", "By Distance", "Only hide players within the range. Off hides every player."),
                                 new Stepper("Distance", "Range in blocks (1 to 64).",
                                         () -> String.format(Locale.ROOT, "%.0f", VisualSettings.playerDistance()),
                                         d -> VisualSettings.setDistance(Math.round(VisualSettings.playerDistance()) + d)))),

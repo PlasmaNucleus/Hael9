@@ -3,7 +3,6 @@ package dev.clientnicks.mixin;
 import dev.clientnicks.MageSheepVisibility;
 import dev.clientnicks.PlayerFilter;
 import dev.clientnicks.RenderOptimizerHelper;
-import dev.clientnicks.SkyblockContext;
 import dev.clientnicks.VisualSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -42,10 +41,9 @@ public abstract class EntityVisibilityMixin {
         }
         double d4 = entity.distanceToSqr(livingEntity);
         if (VisualSettings.get("hidePlayers") && PlayerFilter.realPlayer(entity)) {
-            boolean bl;
-            boolean bl2 = VisualSettings.get("hidePlayersDistance") && d4 <= Math.pow(VisualSettings.playerDistance(), 2.0);
-            boolean bl3 = bl = VisualSettings.get("hael9_removed_dungeon_option") && SkyblockContext.isDungeon();
-            if (bl2 || bl) {
+            // "By Distance" on: hide only players inside the range. Off: hide every other player.
+            boolean inRange = d4 <= Math.pow(VisualSettings.playerDistance(), 2.0);
+            if (!VisualSettings.get("hidePlayersDistance") || inRange) {
                 callbackInfoReturnable.setReturnValue(false);
                 return;
             }
