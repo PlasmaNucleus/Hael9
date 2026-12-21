@@ -97,6 +97,9 @@ public final class VisualSettings {
         if (!bl && "hellstormTimer".equals(string)) {
             HellstormTimer.reset();
         }
+        if (!bl && RagAxe.FEATURE.equals(string)) {
+            RagAxe.reset();
+        }
         switch (string) {
             case "customNames": {
                 displayNamesEnabled = bl;

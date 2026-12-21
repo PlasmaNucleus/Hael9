@@ -8,6 +8,7 @@ import dev.clientnicks.LbTimer;
 import dev.clientnicks.LeapMenu;
 import dev.clientnicks.LevelSettings;
 import dev.clientnicks.NickManager;
+import dev.clientnicks.RagAxe;
 import dev.clientnicks.Hael9Keys;
 import dev.clientnicks.SlotBinding;
 import dev.clientnicks.VisualSettings;
@@ -206,7 +207,14 @@ public final class FeatureRegistry {
                         new Stepper("Alert Ticks", "How long the alert stays on screen (5 to 1200 ticks).",
                                 () -> Integer.toString(HellstormTimer.alertDuration()),
                                 d -> AddonOptions.set("hellstormDuration",
-                                        Integer.toString(Math.clamp(HellstormTimer.alertDuration() + 5L * d, 5, 1200))))));
+                                        Integer.toString(Math.clamp(HellstormTimer.alertDuration() + 5L * d, 5, 1200))))),
+                MenuFeature.of(RagAxe.FEATURE, "Rag Axe", "Alerts when your Ragnarock Axe ability fails or is cast.",
+                        extended("ragFailAlert", "Fail Alert", "Show \"Rag Failed\" in the centre of the screen when the cast is cancelled."),
+                        extended("ragCastAlert", "Cast Alert", "Show \"Rag Casted\" in the centre of the screen when the cast completes."),
+                        extended("ragRainbow", "Polychromatic", "Give both alerts animated rainbow colours."),
+                        ticks("ragSize", "Size %", 50, 100, 400, 200),
+                        extended("ragStrength", "Strength Gained", "Tell you in chat (only you see it) how much Strength the cast gave."),
+                        extended("ragAnnounce", "Announce Strength", "Send the Strength gained to party chat.")));
     }
 
     private static List<MenuFeature> dungeons() {
