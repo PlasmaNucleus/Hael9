@@ -128,7 +128,7 @@ public final class TerminalSolver {
         return new ChestTerminal(screen.getMenu(), terminal);
     }
 
-    private static String plain(Component text) {
+    static String plain(Component text) {
         return FORMATTING.matcher(text.getString()).replaceAll("").strip();
     }
 
@@ -181,7 +181,7 @@ public final class TerminalSolver {
 
     public static boolean key(Object screen, KeyEvent event) {
         ChestTerminal shown = terminal(screen);
-        return shown != null && shown.key((Screen) screen, event);
+        return shown != null ? shown.key((Screen) screen, event) : MelodyKeys.key(screen, event);
     }
 
     // ---- What the server sends -----------------------------------------------------------

@@ -50,6 +50,11 @@ public final class InventorySearch {
         UiTextInput.focus(screen, value);
     }
 
+    /** True while the player is typing in the search bar of a screen. */
+    public static boolean typing(Object screen) {
+        return active(screen);
+    }
+
     private static boolean active(Object screen) {
         if (!VisualSettings.get("inventorySearch") || !isInventory(screen)) return false;
         attach(screen);
