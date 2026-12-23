@@ -8,9 +8,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.component.ItemLore;
 /**
  * Rag Axe: alerts when the Ragnarock Axe ability is cast or cancelled, and reports the strength it gave.
  *
- * <p>A finished cast is heard as a wolf death sound at pitch 1.4920635 while holding the axe; a cancelled
+ * <p>A finished cast is heard as Hypixel's wolf howl sound at pitch 1.4920635 while holding the axe; a cancelled
  * cast is the "Ragnarock was cancelled due to ..." chat line. Same detection as Odin's Ragnarock module
  * (github.com/odtheking/Odin, BSD-3).
  */
@@ -50,13 +50,19 @@ public final class RagAxe {
     public static void onChat(Component message) {
         if (message == null || !VisualSettings.get(FEATURE) || !AddonOptions.yes("ragFailAlert")) return;
         String text = message.getString().replaceAll("§.", "").strip();
-        if (CANCELLED.matcher(text).matches()) show(FAILED, 0xFFFF5555);
+        if (CANCELLED.matcher(text).find()) show(FAILED, 0xFFFF5555);
     }
 
-    public static void onSound(ClientboundSoundPacket packet) {
-        if (!VisualSettings.get(FEATURE) || packet.getPitch() != CAST_PITCH) return;
+    /** Called on the client thread for every incoming packet. */
+    public static void onPacket(Packet<?> raw) {
+        if (raw instanceof ClientboundSoundPacket packet) onSound(packet);
+    }
+
+    private static void onSound(ClientboundSoundPacket packet) {
+        if (!VisualSettings.get(FEATURE) || Math.abs(packet.getPitch() - CAST_PITCH) > 0.001f) return;
+        // Hypixel plays its own "hypixel_skyblock:mob.wolf_howl1"/"2" sound (older: vanilla wolf death).
         String sound = packet.getSound().value().location().toString();
-        if (!sound.contains("wolf") || !sound.endsWith("death")) return;
+        if (!sound.contains("wolf_howl") && !(sound.contains("wolf") && sound.endsWith("death"))) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         ItemStack held = mc.player.getMainHandItem();
@@ -68,7 +74,7 @@ public final class RagAxe {
         boolean announce = AddonOptions.yes("ragAnnounce");
         if (!tell && !announce) return;
         int gained = (int) (strength(held) * 1.5);
-        if (tell) mc.gui.hud.getChat().addClientSystemMessage(rainbowPrefix().append(
+        if (tell) mc.gui.hud.getChat().addClientSystemMessage(TextReplacer.chroma("[hael9]").append(
                 Component.literal(" Gained Strength: " + gained).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF)))));
         if (announce && mc.player.connection != null) mc.player.connection.sendCommand("pc [hael9] Gained Strength: " + gained);
     }
@@ -90,14 +96,8 @@ public final class RagAxe {
                 Math.round(graphics.guiHeight() / 2f - mc.font.lineHeight * scale / 2f));
         graphics.pose().scale(scale, scale);
         if (AddonOptions.yes("ragRainbow")) {
-            int x = 0;
-            long now = System.currentTimeMillis();
-            for (int i = 0; i < alert.length(); i++) {
-                String letter = alert.substring(i, i + 1);
-                float hue = ((now % Rainbow.CYCLE_MS) / (float) Rainbow.CYCLE_MS + i * 0.05f) % 1f;
-                graphics.text(mc.font, letter, x, 0, Rainbow.hsbToRgb(hue, 0.65f, 1f));
-                x += mc.font.width(letter);
-            }
+            // Same rainbow, speed and saturation as polychromatic nicknames.
+            graphics.text(mc.font, TextReplacer.rainbowText(alert), 0, 0, 0xFFFFFFFF, true);
         } else {
             graphics.text(mc.font, alert, 0, 0, alertColor);
         }
@@ -120,16 +120,5 @@ public final class RagAxe {
             return m.find() ? Integer.parseInt(m.group(1)) : 0;
         }
         return 0;
-    }
-
-    /** "[hael9]" with each letter a step further round the colour wheel. */
-    private static MutableComponent rainbowPrefix() {
-        String prefix = "[hael9]";
-        MutableComponent out = Component.empty();
-        for (int i = 0; i < prefix.length(); i++) {
-            int rgb = Rainbow.hsbToRgb(i / (float) prefix.length(), 0.65f, 1f) & 0xFFFFFF;
-            out.append(Component.literal(prefix.substring(i, i + 1)).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb))));
-        }
-        return out;
     }
 }
