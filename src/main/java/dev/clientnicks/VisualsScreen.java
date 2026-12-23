@@ -183,7 +183,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
 
     /**
      * Finds a free place for panels without a saved position, such as a column that is new in this version.
-     * They go in the top row when there is room, and otherwise under the shortest panel.
+     * They go beside the other panels when there is room, and otherwise under the shortest one.
      */
     private void placeNewPanels() {
         for (Panel panel : panels) {
@@ -196,22 +196,32 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 continue;
             }
             if (!fitsAt(i, panels[i].x, panels[i].y)) {
-                int bestX = panels[i].x;
-                int bestY = Integer.MAX_VALUE;
-                for (int other = 0; other < panels.length; other++) {
-                    int below = panels[other].y + panelHeight(other) + PANEL_GAP;
-                    if (panels[other].placed && below < bestY && fitsAt(i, panels[other].x, below)) {
-                        bestX = panels[other].x;
-                        bestY = below;
-                    }
-                }
-                if (bestY != Integer.MAX_VALUE) {
-                    panels[i].x = bestX;
-                    panels[i].y = bestY;
-                }
+                moveToFreePlace(i);
             }
             clampPanel(panels[i]);
             panels[i].placed = true;
+        }
+    }
+
+    /** Moves a panel beside another one, or else under the shortest one. Leaves it alone when neither fits. */
+    private void moveToFreePlace(int index) {
+        Panel panel = panels[index];
+        for (Panel other : panels) {
+            if (other.placed && fitsAt(index, other.x + PANEL_WIDTH + PANEL_GAP, other.y)) {
+                panel.x = other.x + PANEL_WIDTH + PANEL_GAP;
+                panel.y = other.y;
+                return;
+            }
+        }
+        int lowest = Integer.MAX_VALUE;
+        for (int i = 0; i < panels.length; i++) {
+            Panel other = panels[i];
+            int below = other.y + panelHeight(i) + PANEL_GAP;
+            if (other.placed && below < lowest && fitsAt(index, other.x, below)) {
+                lowest = below;
+                panel.x = other.x;
+                panel.y = below;
+            }
         }
     }
 
