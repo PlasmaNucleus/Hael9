@@ -40,6 +40,8 @@ public final class TerminalOptions {
     public static final String RUBIX_RIGHT_1 = "termRubixRight1Color";
     public static final String RUBIX_RIGHT_2 = "termRubixRight2Color";
     public static final String RUBIX_LEFT_ONLY = "termRubixLeftOnly";
+    /** Lets any mouse button send the click a pane needs. */
+    public static final String RUBIX_ANY_BUTTON = "termRubixAnyButton";
 
     public static final String MELODY_COLUMN = "termMelodyColumnColor";
     public static final String MELODY_POINTER = "termMelodyPointerColor";
@@ -97,6 +99,7 @@ public final class TerminalOptions {
             Map.entry(RUBIX_RIGHT_1, "#FF5555"),
             Map.entry(RUBIX_RIGHT_2, "#AA2222"),
             Map.entry(RUBIX_LEFT_ONLY, "false"),
+            Map.entry(RUBIX_ANY_BUTTON, "false"),
             Map.entry(MELODY_COLUMN, "#FF55FF"),
             Map.entry(MELODY_POINTER, "#FFAA00"),
             Map.entry(MELODY_READY, "#55FF55"),

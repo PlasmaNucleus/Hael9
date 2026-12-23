@@ -253,8 +253,9 @@ public final class FeatureRegistry {
                         color(TerminalOptions.RUBIX_LEFT_2, "Left 2", "Panes that need two or more left clicks."),
                         color(TerminalOptions.RUBIX_RIGHT_1, "Right 1", "Panes that need one right click, shown as -1."),
                         color(TerminalOptions.RUBIX_RIGHT_2, "Right 2", "Panes that need two right clicks, shown as -2."),
-                        extended(TerminalOptions.RUBIX_LEFT_ONLY, "Left Clicks Only", "Never use right clicks, which takes more clicks. "
-                                + "With this off, any mouse button sends the click a pane needs.")),
+                        extended(TerminalOptions.RUBIX_ANY_BUTTON, "Any Button", "Any mouse button sends the click a pane needs. "
+                                + "With this off, -1 and -2 need a right click, or Ctrl with your drop key."),
+                        extended(TerminalOptions.RUBIX_LEFT_ONLY, "Left Clicks Only", "Solve it without right clicks, which takes more clicks.")),
                 section("Melody", "Colors and size for \"Click the button on time!\".",
                         color(TerminalOptions.MELODY_COLUMN, "Column", "The column to stop the moving pane in."),
                         color(TerminalOptions.MELODY_POINTER, "Pointer", "The moving pane."),

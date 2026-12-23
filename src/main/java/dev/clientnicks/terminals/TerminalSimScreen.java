@@ -121,7 +121,7 @@ final class TerminalSimScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        current.click(this, event.x(), event.y());
+        current.mouse(this, event);
         return true;
     }
 

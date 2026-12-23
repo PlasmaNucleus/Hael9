@@ -175,7 +175,7 @@ public final class TerminalSolver {
         if (shown == null) {
             return false;
         }
-        shown.click((Screen) screen, event.x(), event.y());
+        shown.mouse((Screen) screen, event);
         return true;
     }
 

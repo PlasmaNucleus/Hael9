@@ -8,9 +8,12 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 
 /** A terminal on the screen: draws it, and turns clicks and keys into clicks on its slots. */
 abstract class TerminalView {
+    private static final int RIGHT_BUTTON = 3;
+
     final Terminal terminal;
     private final TerminalStyle style = new TerminalStyle();
     private int mouseX;
@@ -33,6 +36,7 @@ abstract class TerminalView {
         return new Terminal.Rules(
                 AddonOptions.yes(TerminalOptions.PREDICTION),
                 AddonOptions.yes(TerminalOptions.RUBIX_LEFT_ONLY),
+                AddonOptions.yes(TerminalOptions.RUBIX_ANY_BUTTON),
                 AddonOptions.num(TerminalOptions.FIRST_CLICK_DELAY, 350, 0, 600),
                 AddonOptions.num(TerminalOptions.LAST_CLICK_DELAY, 350, 0, 600),
                 AddonOptions.num(TerminalOptions.RESYNC_DELAY, 600, 300, 1200));
@@ -47,16 +51,20 @@ abstract class TerminalView {
         TerminalGui.draw(g, Minecraft.getInstance().font, terminal, style, screen.width, screen.height, mouseX, mouseY);
     }
 
-    /** Clicks whatever is under a point. Any mouse button works, and a click on a wrong slot does nothing. */
-    final boolean click(Screen screen, double x, double y) {
+    final void mouse(Screen screen, MouseButtonEvent event) {
+        click(screen, event.x(), event.y(), event.button() == RIGHT_BUTTON);
+    }
+
+    /** Clicks whatever is under a point. A click on a wrong slot, or with the wrong button, does nothing. */
+    private boolean click(Screen screen, double x, double y, boolean rightButton) {
         int slot = TerminalGui.slotAt(Minecraft.getInstance().font, terminal, style, screen.width, screen.height, x, y);
-        boolean right = terminal.surelyRight(slot);
-        Terminal.Click click = terminal.click(slot, now());
+        boolean correct = terminal.surelyRight(slot);
+        Terminal.Click click = terminal.click(slot, rightButton, now());
         if (click == null) {
             return false;
         }
-        soundWaiting = !right;
-        if (right) {
+        soundWaiting = !correct;
+        if (correct) {
             TerminalSound.CLICK.play();
         }
         send(click);
@@ -72,8 +80,8 @@ abstract class TerminalView {
     }
 
     /**
-     * The drop and hotbar keys click the slot under the mouse, also while held down. Returns false
-     * for the keys that close the screen. Every other key does nothing.
+     * The drop and hotbar keys left click the slot under the mouse, or right click it with Ctrl, also
+     * while held down. Returns false for the keys that close the screen. Every other key does nothing.
      */
     final boolean key(Screen screen, KeyEvent event) {
         Options options = Minecraft.getInstance().options;
@@ -84,7 +92,7 @@ abstract class TerminalView {
                 || Arrays.stream(options.keyHotbarSlots).anyMatch(slot -> slot.matches(event));
         long now = now();
         if (clicks && now - lastKeyClick >= 1000 / AddonOptions.num(TerminalOptions.KEY_CPS, 15, 1, 20)
-                && click(screen, mouseX, mouseY)) {
+                && click(screen, mouseX, mouseY, event.hasControlDown())) {
             lastKeyClick = now;
         }
         return true;

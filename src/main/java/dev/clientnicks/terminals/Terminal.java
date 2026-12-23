@@ -16,8 +16,11 @@ import net.minecraft.world.item.DyeColor;
  * (github.com/odtheking/Odin, BSD-3, see licenses/LICENSE_odin).
  */
 abstract class Terminal {
-    /** Settings that decide which clicks are needed and allowed. Delays are in milliseconds. */
-    record Rules(boolean predict, boolean leftClicksOnly, int firstClickDelay, int lastClickDelay, int resyncDelay) {
+    /**
+     * Settings that decide which clicks are needed and allowed. {@code anyButton} is about Rubix, where the player
+     * otherwise has to press the button that a pane needs. Delays are in milliseconds.
+     */
+    record Rules(boolean predict, boolean leftClicksOnly, boolean anyButton, int firstClickDelay, int lastClickDelay, int resyncDelay) {
     }
 
     /** A click to send. Only Rubix uses right clicks, to turn a pane back one colour. */
@@ -96,9 +99,12 @@ abstract class Terminal {
 
     // ---- Clicking ------------------------------------------------------------------------
 
-    /** Clicks a slot. Returns the click to send, or null when that slot should not be clicked now. */
-    final Click click(int slot, long now) {
-        if (!clickable(slot) || tooEarly(slot, now)) {
+    /**
+     * Clicks a slot. {@code right} is whether the player used the right mouse button. Returns the click
+     * to send, or null when that slot should not be clicked now or not with that button.
+     */
+    final Click click(int slot, boolean right, long now) {
+        if (!clickable(slot) || wrongButton(slot, right) || tooEarly(slot, now)) {
             return null;
         }
         Click click = new Click(slot, rightClick(slot));
@@ -150,6 +156,11 @@ abstract class Terminal {
     }
 
     boolean rightClick(int slot) {
+        return false;
+    }
+
+    /** Whether the player pressed a mouse button that does not do what a slot needs. */
+    boolean wrongButton(int slot, boolean right) {
         return false;
     }
 
@@ -228,6 +239,7 @@ abstract class Terminal {
         private static final int PANES = 9;
 
         private final boolean leftClicksOnly;
+        private final boolean anyButton;
         /** The colour every pane is turned to. Chosen once, so that it does not change between clicks. */
         private DyeColor goal;
         private final Set<Integer> rightClicks = new HashSet<>();
@@ -235,6 +247,7 @@ abstract class Terminal {
         Rubix(String heading, Rules rules, long now) {
             super(TerminalType.RUBIX, heading, rules, now);
             leftClicksOnly = rules.leftClicksOnly();
+            anyButton = rules.anyButton();
         }
 
         @Override
@@ -289,6 +302,11 @@ abstract class Terminal {
         @Override
         boolean rightClick(int slot) {
             return rightClicks.contains(slot);
+        }
+
+        @Override
+        boolean wrongButton(int slot, boolean right) {
+            return !anyButton && right != rightClick(slot);
         }
     }
 
