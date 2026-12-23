@@ -1,5 +1,6 @@
 package dev.clientnicks;
 
+import dev.clientnicks.terminals.TerminalSolver;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -29,7 +30,10 @@ public final class Hael9Events {
         ClientReceiveMessageEvents.ALLOW_GAME.register(RadioMessages::allow);
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             LbTimer.onChat(message);
-            if (!overlay) RagAxe.onChat(message);
+            if (!overlay) {
+                RagAxe.onChat(message);
+                TerminalSolver.onChat(message);
+            }
         });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> LbTimer.onChat(message));
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {

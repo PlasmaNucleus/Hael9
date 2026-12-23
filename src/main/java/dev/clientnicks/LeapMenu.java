@@ -49,12 +49,12 @@ public final class LeapMenu {
 
     // Button size at 100%, in GUI pixels.
     private static final int CARD_WIDTH = 200;
-    private static final int HEADER = 16;
+    private static final int HEADER = MenuCard.HEADER;
     private static final int BODY = 46;
-    private static final int FOOTER = 6;
+    private static final int FOOTER = MenuCard.FOOTER;
     private static final int FACE = 32;
-    private static final int RADIUS = 6;
-    private static final int PADDING = 8;
+    private static final int RADIUS = MenuCard.RADIUS;
+    private static final int PADDING = MenuCard.PADDING;
     /** Distance from the screen centre to the nearest button edge. */
     private static final int CENTER_GAP = 12;
     private static final int SCREEN_MARGIN = 4;
@@ -62,15 +62,9 @@ public final class LeapMenu {
     private static final float HOVER_GROW = 2f;
     private static final float HOVER_MS = 140f;
 
-    // The /hael9 menu palette.
-    private static final int SURFACE = 0xF2101416;
-    private static final int BODY_COLOR = 0xD8101416;
-    private static final int HOVER = 0x16FFFFFF;
-    private static final int ACCENT = 0xFF4FD8E0;
-    private static final int TEXT = 0xFFE0E3E3;
-    private static final int TEXT_DIM = 0xFFA9B4B5;
-    private static final int OUTLINE = 0xFF4A5557;
-    private static final int SHADOW = 0x14000000;
+    private static final int TEXT = MenuCard.TEXT;
+    private static final int TEXT_DIM = MenuCard.TEXT_DIM;
+    private static final int OUTLINE = MenuCard.OUTLINE;
     private static final int DEAD = 0xFFFF5555;
 
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
@@ -332,28 +326,6 @@ public final class LeapMenu {
         return true;
     }
 
-    private static int blend(int from, int to, float amount) {
-        int result = 0;
-        for (int shift = 0; shift < 32; shift += 8) {
-            int a = from >>> shift & 0xFF;
-            int b = to >>> shift & 0xFF;
-            result |= Math.round(a + (b - a) * amount) << shift;
-        }
-        return result;
-    }
-
-    /** The edge colour: animated rainbow with Chroma Edge, otherwise grey turning cyan on hover. */
-    private static PixelShapes.EdgeColor edgeColor(float hover) {
-        if (AddonOptions.yes(CHROMA_EDGE)) {
-            long now = System.currentTimeMillis();
-            // One full colour cycle round the button (the cycle is 4000 ms and each offset unit is 15 ms).
-            float cycle = Rainbow.CYCLE_MS / 15f;
-            return position -> 0xFF000000 | Rainbow.color(now, NickManager.speed, NickManager.saturation, position * cycle, 0);
-        }
-        int color = blend(OUTLINE, ACCENT, hover);
-        return position -> color;
-    }
-
     private static void drawCard(GuiGraphicsExtractor g, Minecraft mc, Teammate teammate, int slot, Layout layout,
                                  int centerX, int centerY, float hover, int scale) {
         boolean left = slot % 2 == 0;
@@ -372,25 +344,11 @@ public final class LeapMenu {
         int px1 = x1 * scale + (left ? 0 : grow);
         int py0 = y0 * scale - (top ? grow : 0);
         int py1 = y1 * scale + (top ? 0 : grow);
-        int radius = RADIUS * scale;
-        int edge = scale;
-        // The fill reaches halfway under the edge, so the edge's smooth inner curve has no gap.
-        int overlap = edge / 2;
-        boolean chroma = AddonOptions.yes(CHROMA_EDGE);
+        // The edge is an animated rainbow with Chroma Edge, otherwise grey turning cyan on hover.
+        MenuCard.Look look = MenuCard.look(AddonOptions.yes(CHROMA_EDGE), PixelShapes.blend(OUTLINE, MenuCard.ACCENT, hover));
         PixelShapes.begin(g, scale);
         try {
-            for (int i = 1; i <= 3; i++) {
-                int spread = i * scale;
-                PixelShapes.fill(g, px0 - spread, py0 - spread + scale, px1 + spread, py1 + spread + scale,
-                        radius + spread, true, true, SHADOW, scale);
-            }
-            PixelShapes.fill(g, px0 + overlap, py0 + overlap, px1 - overlap, bodyTop, radius - overlap, true, false, SURFACE, 1);
-            PixelShapes.fill(g, px0 + overlap, bodyTop, px1 - overlap, bodyBottom, 0, false, false, BODY_COLOR, 1);
-            if (hover > 0) {
-                PixelShapes.fill(g, px0 + overlap, bodyTop, px1 - overlap, bodyBottom, 0, false, false, PixelShapes.fade(HOVER, hover), 1);
-            }
-            PixelShapes.fill(g, px0 + overlap, bodyBottom, px1 - overlap, py1 - overlap, radius - overlap, false, true, SURFACE, 1);
-            PixelShapes.outline(g, px0, py0, px1, py1, radius, edge, edgeColor(hover), chroma ? 2 * scale : Integer.MAX_VALUE);
+            MenuCard.draw(g::fill, new MenuCard.Box(px0, py0, px1, py1, bodyTop, bodyBottom, RADIUS * scale), look, hover, scale);
         } finally {
             PixelShapes.end(g);
         }
@@ -451,8 +409,8 @@ public final class LeapMenu {
         int y = centerY - h / 2;
         PixelShapes.begin(g, scale);
         try {
-            PixelShapes.fill(g, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, true, true, SURFACE, 1);
-            PixelShapes.outline(g, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, scale,
+            PixelShapes.fill(g::fill, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, true, true, MenuCard.SURFACE, 1);
+            PixelShapes.outline(g::fill, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, scale,
                     position -> OUTLINE, Integer.MAX_VALUE);
         } finally {
             PixelShapes.end(g);

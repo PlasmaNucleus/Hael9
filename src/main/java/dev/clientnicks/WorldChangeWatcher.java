@@ -1,5 +1,6 @@
 package dev.clientnicks;
 
+import dev.clientnicks.terminals.TerminalSolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 
@@ -20,6 +21,7 @@ public final class WorldChangeWatcher {
         DungeonMapRooms.reset();
         LbTimer.reset();
         LeapMenu.reset();
+        TerminalSolver.reset();
         StarMobWorld.resetIfWorldChanged(level);
     }
 }

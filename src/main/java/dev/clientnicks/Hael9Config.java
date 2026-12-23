@@ -30,6 +30,7 @@ public final class Hael9Config {
     public static final String LEVELS = "levels";
     public static final String NICKS = "nicks";
     public static final String GUI = "gui";
+    public static final String TERMINALS = "terminals";
 
     private static final String FILE_NAME = "hael9.properties";
     /** Feature switches for features that no longer exist; dropped when migrating. */

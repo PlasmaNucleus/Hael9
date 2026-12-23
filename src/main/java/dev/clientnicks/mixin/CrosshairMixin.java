@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.clientnicks.VisualSettings;
+import dev.clientnicks.terminals.TerminalSolver;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,9 +13,19 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value={Hud.class})
 public abstract class CrosshairMixin {
+    /** The crosshair would show through the see-through card of the Terminal Solver. */
+    @Inject(method={"extractCrosshair"}, cancellable=true, at=@At("HEAD"))
+    private void hael9$hideInTerminals(CallbackInfo callbackInfo) {
+        if (TerminalSolver.showing()) {
+            callbackInfo.cancel();
+        }
+    }
+
     @WrapOperation(method={"extractCrosshair"}, at=@At(value="INVOKE", target="Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
     private boolean hael9$thirdPersonCrosshair(CameraType cameraType, Operation<Boolean> operation) {
         return VisualSettings.get("thirdPersonCrosshair") || (Boolean)operation.call(new Object[]{cameraType}) != false;

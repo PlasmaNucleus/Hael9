@@ -3,6 +3,9 @@ package dev.clientnicks;
 import dev.clientnicks.menu.FeatureRegistry;
 import dev.clientnicks.menu.MenuFeature;
 import dev.clientnicks.menu.MenuOption;
+import dev.clientnicks.terminals.SoundPickerScreen;
+import dev.clientnicks.terminals.TerminalSimMenu;
+import dev.clientnicks.terminals.TerminalSound;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +42,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private static final int ROW_HEIGHT = 13;
     private static final int OPTION_HEIGHT = 12;
     private static final int OPTION_INDENT = 4;
+    private static final int SECTION_INDENT = 4;
     private static final int FOOTER_HEIGHT = 4;
     private static final int SEARCH_WIDTH = 150;
     private static final int SEARCH_HEIGHT = 15;
@@ -63,6 +67,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private final Panel[] panels = new Panel[columns.size()];
     /** Panel indexes from back to front. */
     private final List<Integer> order = new ArrayList<>();
+    /** The ids of the features and option sections that are unfolded. */
     private final Set<String> expanded = new HashSet<>();
     private final List<Hit> hits = new ArrayList<>();
     private EditBox search;
@@ -135,6 +140,16 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     }
 
     @Override
+    public void openSoundPicker(TerminalSound sound) {
+        Minecraft.getInstance().gui.setScreen(new SoundPickerScreen(this, sound));
+    }
+
+    @Override
+    public void openTerminalSimulator() {
+        Minecraft.getInstance().gui.setScreen(new TerminalSimMenu(this));
+    }
+
+    @Override
     public void capturePeekKey() {
         capturingPeek = true;
     }
@@ -173,7 +188,18 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private int featureHeight(MenuFeature feature) {
         int h = ROW_HEIGHT;
         if (expanded.contains(feature.id())) {
-            h += feature.options().size() * OPTION_HEIGHT + 2;
+            h += optionsHeight(feature.options()) + 2;
+        }
+        return h;
+    }
+
+    private int optionsHeight(List<MenuOption> options) {
+        int h = 0;
+        for (MenuOption option : options) {
+            h += OPTION_HEIGHT;
+            if (option instanceof MenuOption.Section section && expanded.contains(section.id())) {
+                h += optionsHeight(section.options());
+            }
         }
         return h;
     }
@@ -370,14 +396,24 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         }
         int optionX = x + OPTION_INDENT;
         int optionW = w - OPTION_INDENT * 2;
-        y += 1;
-        for (MenuOption option : feature.options()) {
+        return drawOptions(g, feature.options(), optionX, y + 1, optionW, top, bottom) + 1;
+    }
+
+    /** Draws options below each other, with the contents of unfolded sections indented. Returns where they end. */
+    private int drawOptions(GuiGraphicsExtractor g, List<MenuOption> options, int x, int y, int w, int top, int bottom) {
+        for (MenuOption option : options) {
             if (inside(y, OPTION_HEIGHT, top, bottom)) {
-                drawOption(g, option, optionX, y, optionW);
+                drawOption(g, option, x, y, w);
             }
             y += OPTION_HEIGHT;
+            if (option instanceof MenuOption.Section section && expanded.contains(section.id())) {
+                int start = y;
+                y = drawOptions(g, section.options(), x + SECTION_INDENT, y, w - SECTION_INDENT, top, bottom);
+                int lineTop = Math.max(start, top);
+                rect(g, x + 1, lineTop, 1, Math.min(y, bottom) - lineTop, OUTLINE);
+            }
         }
-        return y + 1;
+        return y;
     }
 
     private void toggleExpanded(String id) {
@@ -435,6 +471,18 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 hits.add(new Hit(x, y, w, OPTION_HEIGHT, button.press(), null));
                 if (hover) {
                     tooltip = button.help();
+                }
+            }
+            case MenuOption.Section section -> {
+                if (hover) {
+                    rect(g, x, y, w, OPTION_HEIGHT, HOVER);
+                }
+                text(g, fit(section.label(), w - 12), x + 1, y + 2, TEXT);
+                text(g, expanded.contains(section.id()) ? "-" : "+", x + w - 7, y + 2, TEXT_DIM);
+                Runnable fold = () -> toggleExpanded(section.id());
+                hits.add(new Hit(x, y, w, OPTION_HEIGHT, fold, fold));
+                if (hover) {
+                    tooltip = section.help();
                 }
             }
             case MenuOption.Info info -> {

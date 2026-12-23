@@ -59,6 +59,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 8. Hellstorm Timer
 9. Legacy Axes
 10. Rag Axe
+11. Terminal Solver
 
 # DUNGEONS:
 

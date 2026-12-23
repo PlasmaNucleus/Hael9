@@ -15,8 +15,16 @@ import dev.clientnicks.VisualSettings;
 import dev.clientnicks.menu.MenuOption.Button;
 import dev.clientnicks.menu.MenuOption.HexColor;
 import dev.clientnicks.menu.MenuOption.Info;
+import dev.clientnicks.menu.MenuOption.Section;
 import dev.clientnicks.menu.MenuOption.Stepper;
 import dev.clientnicks.menu.MenuOption.Toggle;
+import dev.clientnicks.terminals.SlotStyle;
+import dev.clientnicks.terminals.TerminalOptions;
+import dev.clientnicks.terminals.TerminalSolver;
+import dev.clientnicks.terminals.TerminalSound;
+import dev.clientnicks.terminals.TerminalTimes;
+import dev.clientnicks.terminals.TerminalType;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -33,6 +41,10 @@ public final class FeatureRegistry {
         void openNicknameEditor();
 
         void openKeybindEditor(String group);
+
+        void openSoundPicker(TerminalSound sound);
+
+        void openTerminalSimulator();
 
         void capturePeekKey();
 
@@ -214,7 +226,89 @@ public final class FeatureRegistry {
                         extended("ragRainbow", "Polychromatic", "Give both alerts animated rainbow colours."),
                         ticks("ragSize", "Size %", 50, 100, 400, 200),
                         extended("ragStrength", "Strength Gained", "Tell you in chat (only you see it) how much Strength the cast gave."),
-                        extended("ragAnnounce", "Announce Strength", "Send the Strength gained to party chat.")));
+                        extended("ragAnnounce", "Announce Strength", "Send the Strength gained to party chat.")),
+                terminalSolver(screen));
+    }
+
+    private static MenuFeature terminalSolver(ScreenActions screen) {
+        return MenuFeature.of(TerminalSolver.FEATURE, "Terminal Solver", "Renders a custom gui for F7 terminals",
+                extended(TerminalOptions.CHROMA_EDGE, "Chroma Edge", "Make the edge of the terminal gui polychromatic."),
+                whole(TerminalOptions.SMOOTHNESS, "Smoothness", "How round the corners of the gui and its buttons are (0 to 15).", 1, 0, 15),
+                whole(TerminalOptions.SIZE, "UI Size %", "Size of the terminal gui (50 to 300). It shrinks by itself when it would not fit your screen.", 10, 50, 300),
+                whole(TerminalOptions.GAP, "Slot Gap", "Space between the solution buttons (0 to 12).", 1, 0, 12),
+                soundButton(TerminalSound.CLICK, "The sound for clicking a correct solution", screen),
+                section("Solution Colors", "Colors of the slots to click in Panes, Starts With and Colors.",
+                        color(TerminalOptions.PANES, "Panes", "The panes to click in \"Correct all the panes!\"."),
+                        color(TerminalOptions.STARTS_WITH, "Starts", "The items to click in \"What starts with\"."),
+                        color(TerminalOptions.COLORS, "Colors", "The items to click in \"Select all the items\".")),
+                section("Numbers", "Colors for \"Click in order!\". They move along: after a correct click the 2nd number gets the 1st color, and so on.",
+                        color(TerminalOptions.NUMBER_1, "1st", "The number to click now."),
+                        color(TerminalOptions.NUMBER_2, "2nd", "The number to click after that."),
+                        color(TerminalOptions.NUMBER_3, "3rd", "The third number from now."),
+                        color(TerminalOptions.NUMBER_4, "4th", "The fourth number from now, when Colored is 4."),
+                        whole(TerminalOptions.NUMBERS_COLORED, "Colored", "How many of the next numbers get a color (1 to 4).", 1, 1, 4),
+                        extended(TerminalOptions.NUMBERS_SHOWN, "Show Numbers", "Write each slot's number on it.")),
+                section("Rubix", "Colors and clicks for \"Change all to same color!\".",
+                        color(TerminalOptions.RUBIX_LEFT_1, "Left 1", "Panes that need one left click."),
+                        color(TerminalOptions.RUBIX_LEFT_2, "Left 2", "Panes that need two or more left clicks."),
+                        color(TerminalOptions.RUBIX_RIGHT_1, "Right 1", "Panes that need one right click, shown as -1."),
+                        color(TerminalOptions.RUBIX_RIGHT_2, "Right 2", "Panes that need two right clicks, shown as -2."),
+                        extended(TerminalOptions.RUBIX_ANY_BUTTON, "Any Button", "Any mouse button sends the click a pane needs. "
+                                + "With this off, -1 and -2 need a right click, or Ctrl with your drop key."),
+                        extended(TerminalOptions.RUBIX_LEFT_ONLY, "Left Clicks Only", "Solve it without right clicks, which takes more clicks.")),
+                section("Melody", "Colors and size for \"Click the button on time!\".",
+                        color(TerminalOptions.MELODY_COLUMN, "Column", "The column to stop the moving pane in."),
+                        color(TerminalOptions.MELODY_POINTER, "Pointer", "The moving pane."),
+                        color(TerminalOptions.MELODY_READY, "Ready", "The button when the moving pane is in the column."),
+                        color(TerminalOptions.MELODY_WAIT, "Wait", "The button while the moving pane is somewhere else."),
+                        whole(TerminalOptions.MELODY_SIZE, "Size %", "Size of the gui for Melody (50 to 300).", 10, 50, 300)),
+                section("Gui Style", "Colors and shape of the terminal gui.",
+                        new Stepper("Style", "How solution buttons are drawn.", () -> SlotStyle.chosen().label, SlotStyle::step),
+                        color(TerminalOptions.BACKGROUND, "Back", "The background."),
+                        whole(TerminalOptions.BACKGROUND_OPACITY, "Opacity %", "How solid the background is (0 to 100).", 5, 0, 100),
+                        color(TerminalOptions.EDGE, "Edge", "The edge, when Chroma Edge is off."),
+                        color(TerminalOptions.TITLE, "Title", "The name of the terminal."),
+                        extended(TerminalOptions.AUTO_TEXT, "Auto Text Color", "Write dark numbers on bright buttons and white ones on dark buttons."),
+                        color(TerminalOptions.TEXT, "Text", "The numbers on solution buttons, when Auto Text Color is off."),
+                        whole(TerminalOptions.PADDING, "Padding", "Space between the buttons and the edge (0 to 20).", 1, 0, 20),
+                        extended(TerminalOptions.EMPTY_SLOTS, "Empty Slots", "Show a faint square for slots that need no click.")),
+                section("Sounds", "Volume and pitch of the click sound, and a sound for finishing a terminal.",
+                        extended(TerminalSound.CLICK.onKey, "Click Sound", "Play your click sound instead of Hypixel's. Off keeps Hypixel's sound."),
+                        whole(TerminalSound.CLICK.volumeKey, "Volume %", "Volume of the click sound (0 to 100).", 5, 0, 100),
+                        whole(TerminalSound.CLICK.pitchKey, "Pitch %", "Pitch of the click sound (50 to 200).", 10, 50, 200),
+                        extended(TerminalSound.FINISH.onKey, "Finish Sound", "Play a sound when you finish a terminal."),
+                        soundButton(TerminalSound.FINISH, "The sound for finishing a terminal", screen),
+                        whole(TerminalSound.FINISH.volumeKey, "Volume %", "Volume of the finish sound (0 to 100).", 5, 0, 100),
+                        whole(TerminalSound.FINISH.pitchKey, "Pitch %", "Pitch of the finish sound (50 to 200).", 10, 50, 200)),
+                section("Clicking", "How clicks are sent.",
+                        extended(TerminalOptions.PREDICTION, "Prediction", "Show each click right away instead of waiting for the server."),
+                        whole(TerminalOptions.RESYNC_DELAY, "Resync", "Milliseconds without an answer before a click counts as lost and its slot comes back (300 to 1200).", 50, 300, 1200),
+                        whole(TerminalOptions.FIRST_CLICK_DELAY, "First Delay", "Milliseconds after opening a terminal before clicks are sent, because the server ignores earlier ones (0 to 600).", 10, 0, 600),
+                        whole(TerminalOptions.LAST_CLICK_DELAY, "Last Delay", "Milliseconds after opening a terminal before the last click is sent (0 to 600).", 10, 0, 600),
+                        whole(TerminalOptions.KEY_CPS, "Key CPS", "Clicks per second when holding your drop key or a hotbar key over a slot (1 to 20).", 1, 1, 20)),
+                section("Terminals", "Which terminals get the custom gui.",
+                        Arrays.stream(TerminalType.values())
+                                .map(type -> extended(TerminalOptions.enabledKey(type), type.label, "Use the custom gui for " + type.label + "."))
+                                .toArray(MenuOption[]::new)),
+                section("Times", "How long your terminals take.",
+                        extended(TerminalOptions.TIMES, "Times in Chat", "Tell you in chat (only you see it) how long each terminal took, and your best time."),
+                        new Button(TerminalTimes::resetText, "Forget your best times, also the ones from the simulator.", TerminalTimes::pressReset)),
+                new Button(() -> "Open Simulator", "Practice all six terminals without a dungeon. Also opens with /hael9 termsim.",
+                        screen::openTerminalSimulator));
+    }
+
+    private static Section section(String label, String help, MenuOption... options) {
+        return new Section(TerminalSolver.FEATURE + "." + label, label, help, List.of(options));
+    }
+
+    private static HexColor color(String key, String label, String help) {
+        return new HexColor(key, label, help + " Enter a hex color such as #FF5555, then press Enter.");
+    }
+
+    /** A button that shows the chosen sound and opens the list of sounds. */
+    private static Button soundButton(TerminalSound sound, String help, ScreenActions screen) {
+        return new Button(sound::buttonText, () -> help + ": " + sound.chosenName() + ". Click to pick another Minecraft sound.",
+                () -> screen.openSoundPicker(sound));
     }
 
     private static List<MenuFeature> dungeons() {
@@ -318,6 +412,12 @@ public final class FeatureRegistry {
     private static Stepper containerSize(String key, String label) {
         return new Stepper(label, "Size from 0.5x to 2x in quarter steps.", () -> ContainerSizes.label(key),
                 d -> ContainerSizes.adjust(key, d));
+    }
+
+    /** A whole-number extended option with its own tooltip. */
+    private static Stepper whole(String key, String label, String help, int step, int min, int max) {
+        return new Stepper(label, help, () -> Integer.toString(AddonOptions.num(key, min, min, max)),
+                d -> AddonOptions.set(key, Integer.toString(Math.clamp(AddonOptions.num(key, min, min, max) + (long) step * d, min, max))));
     }
 
     /** A whole-number extended option such as a duration in ticks. */
