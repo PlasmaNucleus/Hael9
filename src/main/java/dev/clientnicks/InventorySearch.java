@@ -3,6 +3,7 @@ package dev.clientnicks;
 import dev.clientnicks.AddonOptions;
 import dev.clientnicks.InventoryMatcher;
 import dev.clientnicks.VisualSettings;
+import dev.clientnicks.terminals.TerminalSolver;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Iterator;
@@ -60,7 +61,7 @@ public final class InventorySearch {
     }
 
     private static boolean isInventory(Object object) {
-        if (object == null || LeapMenu.active(object)) {
+        if (object == null || LeapMenu.active(object) || TerminalSolver.active(object)) {
             return false;
         }
         for (Class<?> clazz = object.getClass(); clazz != null; clazz = clazz.getSuperclass()) {

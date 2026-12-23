@@ -1,5 +1,6 @@
 package dev.clientnicks;
 
+import dev.clientnicks.terminals.TerminalSolver;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -78,7 +79,7 @@ public final class ContainerSizes {
         return Math.ceilDiv(windowGuiScale * maxQuarters, 4);
     }
     public static float screenScale(Object screen) {
-        if (!VisualSettings.get("hotbarSize") || LeapMenu.active(screen)) return 1;
+        if (!VisualSettings.get("hotbarSize") || LeapMenu.active(screen) || TerminalSolver.active(screen)) return 1;
         if (screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen) return quarters("inventoryScale")/4f;
         if (screen instanceof ContainerScreen) return quarters("chestScale")/4f;
         return 1;
@@ -91,7 +92,7 @@ public final class ContainerSizes {
     public static int layout(Object screen, int dimension) {return Math.round(dimension / screenScale(screen));}
     public static int graphicsSize(int dimension) {return Math.round(dimension / renderScale);}
     public static void render(Screen screen, GuiGraphicsExtractor graphics, int x, int y, float partial) {
-        if (LeapMenu.render(screen, graphics, x, y)) return;
+        if (LeapMenu.render(screen, graphics, x, y) || TerminalSolver.render(screen, graphics, x, y)) return;
         float scale = screenScale(screen);
         if (scale == 1) { screen.extractRenderStateWithTooltipAndSubtitles(graphics,x,y,partial); return; }
         float previous = renderScale;

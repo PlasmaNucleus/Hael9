@@ -5,17 +5,6 @@ import dev.clientnicks.MenuCard;
 
 /** How the terminal screen looks. Read from the options once, when a terminal opens. */
 final class TerminalStyle {
-    /** How a slot that needs a click is drawn. */
-    enum SlotStyle {
-        FILLED("Filled"), OUTLINED("Outlined"), BUTTON("Button");
-
-        final String label;
-
-        SlotStyle(String label) {
-            this.label = label;
-        }
-    }
-
     /** A slot that is part of the solution: its colour, or 0 for a plain slot, and the text on it. */
     record Mark(int color, String text) {
     }
@@ -28,7 +17,7 @@ final class TerminalStyle {
     final int radius = AddonOptions.num(TerminalOptions.SMOOTHNESS, 6, 0, 15);
     final int gap = AddonOptions.num(TerminalOptions.GAP, 4, 0, 12);
     final int padding = AddonOptions.num(TerminalOptions.PADDING, 8, 0, 20);
-    final SlotStyle slotStyle = slotStyle();
+    final SlotStyle slotStyle = SlotStyle.chosen();
     final boolean emptySlots = AddonOptions.yes(TerminalOptions.EMPTY_SLOTS);
     final int edge = color(TerminalOptions.EDGE);
     final int titleColor = color(TerminalOptions.TITLE);
@@ -65,11 +54,6 @@ final class TerminalStyle {
 
     private static int color(String key) {
         return 0xFF000000 | AddonOptions.color(key, 0xFFFFFFFF);
-    }
-
-    static SlotStyle slotStyle() {
-        SlotStyle[] styles = SlotStyle.values();
-        return styles[AddonOptions.num(TerminalOptions.SLOT_STYLE, 0, 0, styles.length - 1)];
     }
 
     float size(TerminalType type) {

@@ -1,5 +1,6 @@
 package dev.clientnicks.menu;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -19,15 +20,28 @@ public sealed interface MenuOption {
     }
 
     /** A clickable row whose text can change, such as "Open Nickname Editor" or "Peek Key: Left Alt". */
-    record Button(Supplier<String> text, String help, Runnable press) implements MenuOption {
+    record Button(Supplier<String> text, Supplier<String> tooltip, Runnable press) implements MenuOption {
+        public Button(Supplier<String> text, String help, Runnable press) {
+            this(text, () -> help, press);
+        }
+
         @Override
         public String label() {
             return text.get();
+        }
+
+        @Override
+        public String help() {
+            return tooltip.get();
         }
     }
 
     /** A #RRGGBB colour stored in the extended options under {@code key}, typed in place. */
     record HexColor(String key, String label, String help) implements MenuOption {
+    }
+
+    /** A group of options that is folded away until it is clicked. {@code id} is unique in the whole menu. */
+    record Section(String id, String label, String help, List<MenuOption> options) implements MenuOption {
     }
 
     /** A read-only line of information. */

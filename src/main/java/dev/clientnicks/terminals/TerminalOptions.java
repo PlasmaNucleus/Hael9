@@ -46,15 +46,14 @@ public final class TerminalOptions {
     public static final String MELODY_SIZE = "termMelodySize";
 
     // Sounds.
-    public static final String CLICK_SOUND = "termClickSound";
     public static final String CLICK_SOUND_ON = "termClickSoundOn";
+    public static final String CLICK_SOUND = "termClickSound";
     public static final String CLICK_VOLUME = "termClickVolume";
     public static final String CLICK_PITCH = "termClickPitch";
-    public static final String DONE_SOUND = "termDoneSound";
-    public static final String DONE_SOUND_ON = "termDoneSoundOn";
-    public static final String DONE_VOLUME = "termDoneVolume";
-    public static final String DONE_PITCH = "termDonePitch";
-    public static final String MUTE_HYPIXEL = "termMuteHypixel";
+    public static final String FINISH_SOUND_ON = "termFinishSoundOn";
+    public static final String FINISH_SOUND = "termFinishSound";
+    public static final String FINISH_VOLUME = "termFinishVolume";
+    public static final String FINISH_PITCH = "termFinishPitch";
 
     // Clicks.
     public static final String PREDICTION = "termPrediction";
@@ -100,15 +99,14 @@ public final class TerminalOptions {
             Map.entry(MELODY_READY, "#55FF55"),
             Map.entry(MELODY_WAIT, "#FF5555"),
             Map.entry(MELODY_SIZE, "100"),
-            Map.entry(CLICK_SOUND, "minecraft:block.note_block.xylophone"),
             Map.entry(CLICK_SOUND_ON, "true"),
+            Map.entry(CLICK_SOUND, "minecraft:block.note_block.xylophone"),
             Map.entry(CLICK_VOLUME, "50"),
             Map.entry(CLICK_PITCH, "100"),
-            Map.entry(DONE_SOUND, "minecraft:entity.experience_orb.pickup"),
-            Map.entry(DONE_SOUND_ON, "false"),
-            Map.entry(DONE_VOLUME, "50"),
-            Map.entry(DONE_PITCH, "100"),
-            Map.entry(MUTE_HYPIXEL, "true"),
+            Map.entry(FINISH_SOUND_ON, "false"),
+            Map.entry(FINISH_SOUND, "minecraft:entity.experience_orb.pickup"),
+            Map.entry(FINISH_VOLUME, "50"),
+            Map.entry(FINISH_PITCH, "100"),
             Map.entry(PREDICTION, "true"),
             Map.entry(RESYNC_DELAY, "600"),
             Map.entry(FIRST_CLICK_DELAY, "350"),

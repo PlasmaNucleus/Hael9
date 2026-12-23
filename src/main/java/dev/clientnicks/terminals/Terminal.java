@@ -153,6 +153,11 @@ abstract class Terminal {
         return false;
     }
 
+    /** Whether a click on a clickable slot is known to be right before the server has answered it. */
+    boolean surelyRight(int slot) {
+        return true;
+    }
+
     /** Whether clicking this slot would finish the terminal. */
     boolean lastClick(int slot) {
         return solution.size() == 1 && solution.contains(slot);
@@ -411,6 +416,11 @@ abstract class Terminal {
         /** Whether the row's button counts if it is pressed right now. */
         boolean lined() {
             return pointer >= 0 && pointer == target;
+        }
+
+        @Override
+        boolean surelyRight(int slot) {
+            return lined() && slot == type.slot(row, TerminalType.MELODY_BUTTONS);
         }
 
         /** Every button can be pressed at any time: only the server knows if a press was on time. */
