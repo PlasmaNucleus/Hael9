@@ -11,6 +11,8 @@ final class TerminalStyle {
 
     private static final int HEADER_ALPHA = MenuCard.SURFACE >>> 24;
     private static final int BODY_ALPHA = MenuCard.BODY >>> 24;
+    private static final int DARK_TEXT = 0xFF101416;
+    private static final int LIGHT_TEXT = 0xFFFFFFFF;
 
     final boolean chroma = AddonOptions.yes(TerminalOptions.CHROMA_EDGE);
     /** Corner radius, slot gap and inner margin in GUI pixels. */
@@ -21,7 +23,6 @@ final class TerminalStyle {
     final boolean emptySlots = AddonOptions.yes(TerminalOptions.EMPTY_SLOTS);
     final int edge = color(TerminalOptions.EDGE);
     final int titleColor = color(TerminalOptions.TITLE);
-    final int textColor = color(TerminalOptions.TEXT);
     final int surface;
     final int body;
     final int melodyColumn = color(TerminalOptions.MELODY_COLUMN);
@@ -29,6 +30,8 @@ final class TerminalStyle {
     final int melodyReady = color(TerminalOptions.MELODY_READY);
     final int melodyWait = color(TerminalOptions.MELODY_WAIT);
 
+    private final boolean autoText = AddonOptions.yes(TerminalOptions.AUTO_TEXT);
+    private final int text = color(TerminalOptions.TEXT);
     private final float size = AddonOptions.num(TerminalOptions.SIZE, 100, 50, 300) / 100f;
     private final float melodySize = AddonOptions.num(TerminalOptions.MELODY_SIZE, 100, 50, 300) / 100f;
     private final int panes = color(TerminalOptions.PANES);
@@ -54,6 +57,20 @@ final class TerminalStyle {
 
     private static int color(String key) {
         return 0xFF000000 | AddonOptions.color(key, 0xFFFFFFFF);
+    }
+
+    /** The colour of the text on a button. */
+    int textOn(int button) {
+        if (!autoText) {
+            return text;
+        }
+        if (slotStyle == SlotStyle.OUTLINED) {
+            // The middle of an outlined button is always dark.
+            return LIGHT_TEXT;
+        }
+        // How bright the eye finds the colour, from 0 to 1.
+        float brightness = (0.299f * (button >> 16 & 0xFF) + 0.587f * (button >> 8 & 0xFF) + 0.114f * (button & 0xFF)) / 255f;
+        return brightness > 0.45f ? DARK_TEXT : LIGHT_TEXT;
     }
 
     float size(TerminalType type) {

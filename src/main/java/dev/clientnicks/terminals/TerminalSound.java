@@ -69,6 +69,11 @@ public enum TerminalSound {
         return name(chosen());
     }
 
+    /** The text of the narrow button that changes this sound. Note blocks are shortened to fit: "Sound: XYLOPHONE". */
+    public String buttonText() {
+        return "Sound: " + chosenName().replaceFirst("^NOTE_BLOCK_", "");
+    }
+
     /** A sound's short name, written like Minecraft's own list of sounds: "NOTE_BLOCK_XYLOPHONE". */
     static String name(String sound) {
         String path = sound.startsWith("minecraft:") ? sound.substring("minecraft:".length()) : sound;

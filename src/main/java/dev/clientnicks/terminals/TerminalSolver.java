@@ -137,6 +137,12 @@ public final class TerminalSolver {
         return terminal(screen) != null;
     }
 
+    /** True while a terminal, real or simulated, is on the screen. */
+    public static boolean showing() {
+        Screen screen = Minecraft.getInstance().gui.screen();
+        return screen instanceof TerminalSimScreen || active(screen);
+    }
+
     /** Forgets the last terminal, when the player changes world. */
     public static void reset() {
         lastScreen = null;

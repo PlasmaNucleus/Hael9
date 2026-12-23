@@ -16,7 +16,7 @@ final class TerminalSimScreen extends Screen {
     private static final int STATUS_GAP = 14;
 
     private final TerminalSimMenu menu;
-    /** The terminal to practise, or null for a random one each time. */
+    /** The terminal to practice, or null for a random one each time. */
     private final TerminalType chosen;
     private final Random random = new Random();
     private SimulatedTerminal current;

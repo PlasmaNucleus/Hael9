@@ -267,7 +267,8 @@ public final class FeatureRegistry {
                         whole(TerminalOptions.BACKGROUND_OPACITY, "Opacity %", "How solid the background is (0 to 100).", 5, 0, 100),
                         color(TerminalOptions.EDGE, "Edge", "The edge, when Chroma Edge is off."),
                         color(TerminalOptions.TITLE, "Title", "The name of the terminal."),
-                        color(TerminalOptions.TEXT, "Text", "The numbers on solution buttons."),
+                        extended(TerminalOptions.AUTO_TEXT, "Auto Text Color", "Write dark numbers on bright buttons and white ones on dark buttons."),
+                        color(TerminalOptions.TEXT, "Text", "The numbers on solution buttons, when Auto Text Color is off."),
                         whole(TerminalOptions.PADDING, "Padding", "Space between the buttons and the edge (0 to 20).", 1, 0, 20),
                         extended(TerminalOptions.EMPTY_SLOTS, "Empty Slots", "Show a faint square for slots that need no click.")),
                 section("Sounds", "Volume and pitch of the click sound, and a sound for finishing a terminal.",
@@ -291,7 +292,7 @@ public final class FeatureRegistry {
                 section("Times", "How long your terminals take.",
                         extended(TerminalOptions.TIMES, "Times in Chat", "Tell you in chat (only you see it) how long each terminal took, and your best time."),
                         new Button(TerminalTimes::resetText, "Forget your best times, also the ones from the simulator.", TerminalTimes::pressReset)),
-                new Button(() -> "Open Simulator", "Practise all six terminals without a dungeon. Also opens with /hael9 termsim.",
+                new Button(() -> "Open Simulator", "Practice all six terminals without a dungeon. Also opens with /hael9 termsim.",
                         screen::openTerminalSimulator));
     }
 
@@ -305,7 +306,7 @@ public final class FeatureRegistry {
 
     /** A button that shows the chosen sound and opens the list of sounds. */
     private static Button soundButton(TerminalSound sound, String help, ScreenActions screen) {
-        return new Button(sound::chosenName, () -> help + ": " + sound.chosenName() + ". Click to pick another Minecraft sound.",
+        return new Button(sound::buttonText, () -> help + ": " + sound.chosenName() + ". Click to pick another Minecraft sound.",
                 () -> screen.openSoundPicker(sound));
     }
 

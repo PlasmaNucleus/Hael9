@@ -27,6 +27,8 @@ public final class SoundPickerScreen extends CardScreen {
     private static final int LIST_TOP = MenuCard.PADDING + SEARCH + GAP;
     private static final int HEIGHT = LIST_TOP + ROWS * ROW + GAP + BUTTON + 2;
     private static final int ROWS_PER_SCROLL = 3;
+    private static final String HINT = "Search sounds...";
+    private static final int HINT_COLOR = 0xFF707879;
 
     private record Sound(String id, String name) {
     }
@@ -59,10 +61,9 @@ public final class SoundPickerScreen extends CardScreen {
         String query = search == null ? "" : search.getValue();
         super.init();
         search = new EditBox(font, left() + MenuCard.PADDING + 5, top() + MenuCard.PADDING + 4,
-                WIDTH - 2 * MenuCard.PADDING - 10, 9, Component.literal("Search sounds..."));
+                WIDTH - 2 * MenuCard.PADDING - 10, 9, Component.literal(HINT));
         search.setBordered(false);
         search.setMaxLength(60);
-        search.setHint(Component.literal("Search sounds..."));
         search.setValue(query);
         search.setFocused(true);
     }
@@ -84,7 +85,11 @@ public final class SoundPickerScreen extends CardScreen {
     protected void content() {
         int x = left() + MenuCard.PADDING;
         int w = WIDTH - 2 * MenuCard.PADDING;
-        box(x, top() + MenuCard.PADDING, w, SEARCH, 3, search.isFocused() ? 0xFF2A2F31 : 0xFF1C2123);
+        box(x, top() + MenuCard.PADDING, w, SEARCH, 3, 0xFF2A2F31);
+        if (search.getValue().isEmpty()) {
+            // The search box always has the focus, and then it does not show a hint of its own.
+            label(HINT, search.getX(), search.getY(), HINT_COLOR);
+        }
         int y = top() + LIST_TOP;
         for (int i = scroll; i < Math.min(shown.size(), scroll + ROWS); i++) {
             Sound sound = shown.get(i);

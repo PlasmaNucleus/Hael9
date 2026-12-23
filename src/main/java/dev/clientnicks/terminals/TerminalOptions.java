@@ -24,6 +24,8 @@ public final class TerminalOptions {
     public static final String EDGE = "termEdgeColor";
     public static final String TITLE = "termTitleColor";
     public static final String TEXT = "termTextColor";
+    /** Picks dark or light text for each button instead of {@link #TEXT}. */
+    public static final String AUTO_TEXT = "termAutoText";
 
     public static final String NUMBER_1 = "termNumber1Color";
     public static final String NUMBER_2 = "termNumber2Color";
@@ -83,6 +85,7 @@ public final class TerminalOptions {
             Map.entry(EDGE, "#4A5557"),
             Map.entry(TITLE, "#E0E3E3"),
             Map.entry(TEXT, "#FFFFFF"),
+            Map.entry(AUTO_TEXT, "true"),
             Map.entry(NUMBER_1, "#55FF55"),
             Map.entry(NUMBER_2, "#FFFF55"),
             Map.entry(NUMBER_3, "#FF5555"),
@@ -104,7 +107,7 @@ public final class TerminalOptions {
             Map.entry(CLICK_VOLUME, "50"),
             Map.entry(CLICK_PITCH, "100"),
             Map.entry(FINISH_SOUND_ON, "false"),
-            Map.entry(FINISH_SOUND, "minecraft:entity.experience_orb.pickup"),
+            Map.entry(FINISH_SOUND, "minecraft:block.note_block.pling"),
             Map.entry(FINISH_VOLUME, "50"),
             Map.entry(FINISH_PITCH, "100"),
             Map.entry(PREDICTION, "true"),

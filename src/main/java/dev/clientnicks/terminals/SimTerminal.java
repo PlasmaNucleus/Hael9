@@ -12,7 +12,7 @@ import java.util.stream.IntStream;
 import net.minecraft.world.item.DyeColor;
 
 /**
- * A pretend terminal to practise on: fills the slots of one terminal at random and answers clicks
+ * A pretend terminal to practice on: fills the slots of one terminal at random and answers clicks
  * the way the server does. Set up like Odin's terminal simulator (github.com/odtheking/Odin, BSD-3).
  */
 final class SimTerminal {

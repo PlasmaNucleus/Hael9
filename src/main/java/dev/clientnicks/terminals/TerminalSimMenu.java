@@ -8,7 +8,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** The terminal simulator's menu: pick a terminal to practise, away from any dungeon. */
+/** The terminal simulator's menu: pick a terminal to practice, away from any dungeon. */
 public final class TerminalSimMenu extends CardScreen {
     private static final int WIDTH = 260;
     private static final int GAP = 4;
@@ -22,10 +22,15 @@ public final class TerminalSimMenu extends CardScreen {
 
     private final Map<TerminalType, String> best = new EnumMap<>(TerminalType.class);
     /** What happened in the terminal just played, or how to use the menu. */
-    private String status = "Pick a terminal to practise";
+    private String status = "Pick a terminal to practice";
 
     public TerminalSimMenu(Screen parent) {
         super(parent, "Terminal Simulator", WIDTH, HEIGHT);
+    }
+
+    /** A simulated terminal that goes back to the menu when it is done. Null picks a random one each time. */
+    public static Screen play(TerminalType type) {
+        return new TerminalSimScreen(new TerminalSimMenu(null), type);
     }
 
     void setStatus(String status) {

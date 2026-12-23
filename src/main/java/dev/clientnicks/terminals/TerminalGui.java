@@ -182,8 +182,7 @@ final class TerminalGui {
                 if (mark != null && !mark.text().isEmpty()) {
                     int x = layout.slotX(column) + (layout.slot() - font.width(mark.text()) + 1) / 2;
                     int y = layout.slotY(row) + (layout.slot() - 8) / 2;
-                    boolean plain = mark.color() == 0;
-                    g.text(font, mark.text(), x, y, plain ? MenuCard.TEXT_DIM : style.textColor, !plain);
+                    g.text(font, mark.text(), x, y, mark.color() == 0 ? MenuCard.TEXT_DIM : style.textOn(mark.color()), false);
                 }
             }
         }
