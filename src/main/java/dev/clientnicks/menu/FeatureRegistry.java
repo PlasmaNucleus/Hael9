@@ -18,6 +18,7 @@ import dev.clientnicks.menu.MenuOption.Info;
 import dev.clientnicks.menu.MenuOption.Section;
 import dev.clientnicks.menu.MenuOption.Stepper;
 import dev.clientnicks.menu.MenuOption.Toggle;
+import dev.clientnicks.terminals.MelodyKeys;
 import dev.clientnicks.terminals.SlotStyle;
 import dev.clientnicks.terminals.TerminalOptions;
 import dev.clientnicks.terminals.TerminalSolver;
@@ -62,7 +63,8 @@ public final class FeatureRegistry {
                 new Column("VISUALS", visuals(screen)),
                 new Column("SKYBLOCK", skyblock(screen)),
                 new Column("DUNGEONS", dungeons()),
-                new Column("MISC", misc(screen)));
+                new Column("MISC", misc(screen)),
+                new Column("FLOOR 7", floor7(screen)));
     }
 
     private static List<MenuFeature> visuals(ScreenActions screen) {
@@ -226,8 +228,18 @@ public final class FeatureRegistry {
                         extended("ragRainbow", "Polychromatic", "Give both alerts animated rainbow colours."),
                         ticks("ragSize", "Size %", 50, 100, 400, 200),
                         extended("ragStrength", "Strength Gained", "Tell you in chat (only you see it) how much Strength the cast gave."),
-                        extended("ragAnnounce", "Announce Strength", "Send the Strength gained to party chat.")),
-                terminalSolver(screen));
+                        extended("ragAnnounce", "Announce Strength", "Send the Strength gained to party chat.")));
+    }
+
+    private static List<MenuFeature> floor7(ScreenActions screen) {
+        return List.of(
+                MenuFeature.of("lbTimer", "LB Timer",
+                        "Tick timer for LB after storm's lightning. (Default is 96)",
+                        new Button(() -> "LB Tick: " + (LbTickInput.isEditing() ? LbTickInput.typed() + "|" : Integer.toString(LbTimer.targetTick())),
+                                "Click to type ticks; Enter saves, Esc cancels (1-1200).",
+                                LbTickInput::begin)),
+                terminalSolver(screen),
+                MenuFeature.of(MelodyKeys.FEATURE, "Melody Keys", "use buttons 1-3 to click melody terminal buttons."));
     }
 
     private static MenuFeature terminalSolver(ScreenActions screen) {
@@ -313,11 +325,6 @@ public final class FeatureRegistry {
 
     private static List<MenuFeature> dungeons() {
         return List.of(
-                MenuFeature.of("lbTimer", "LB Timer",
-                        "Tick timer for LB after storm's lightning. (Default is 96)",
-                        new Button(() -> "LB Tick: " + (LbTickInput.isEditing() ? LbTickInput.typed() + "|" : Integer.toString(LbTimer.targetTick())),
-                                "Click to type ticks; Enter saves, Esc cancels (1-1200).",
-                                LbTickInput::begin)),
                 MenuFeature.of(LeapMenu.FEATURE, "Leap Menu",
                         "Custom menu and keybinds for the Spirit Leap and Infinileap.",
                         extended("leapRainbowCorners", "Chroma Edge",

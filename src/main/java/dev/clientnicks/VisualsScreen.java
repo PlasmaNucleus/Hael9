@@ -82,6 +82,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private String colorKey;
     private String colorDraft = "";
     private boolean loggedRenderError;
+    private boolean placedNewPanels;
 
     public VisualsScreen() {
         super(Component.literal("hael9"));
@@ -91,6 +92,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             Panel panel = new Panel();
             panel.x = parse(saved.getProperty(key + ".x"), MARGIN + i * (PANEL_WIDTH + PANEL_GAP));
             panel.y = parse(saved.getProperty(key + ".y"), MARGIN);
+            panel.placed = saved.containsKey(key + ".x");
             panel.open = !"false".equals(saved.getProperty(key + ".open"));
             panels[i] = panel;
             order.add(i);
@@ -125,6 +127,10 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         search.setMaxLength(60);
         search.setHint(Component.literal("Search..."));
         search.setValue(query);
+        if (!placedNewPanels) {
+            placedNewPanels = true;
+            placeNewPanels();
+        }
     }
 
     // ---- ScreenActions -------------------------------------------------------------------
@@ -173,6 +179,67 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private void clampPanel(Panel panel) {
         panel.x = clamp(panel.x, 0, Math.max(0, width - PANEL_WIDTH));
         panel.y = clamp(panel.y, 0, Math.max(0, height - SEARCH_SPACE - HEADER_HEIGHT - FOOTER_HEIGHT));
+    }
+
+    /**
+     * Finds a free place for panels without a saved position, such as a column that is new in this version.
+     * They go in the top row when there is room, and otherwise under the shortest panel.
+     */
+    private void placeNewPanels() {
+        for (Panel panel : panels) {
+            if (panel.placed) {
+                clampPanel(panel);
+            }
+        }
+        for (int i = 0; i < panels.length; i++) {
+            if (panels[i].placed) {
+                continue;
+            }
+            if (!fitsAt(i, panels[i].x, panels[i].y)) {
+                int bestX = panels[i].x;
+                int bestY = Integer.MAX_VALUE;
+                for (int other = 0; other < panels.length; other++) {
+                    int below = panels[other].y + panelHeight(other) + PANEL_GAP;
+                    if (panels[other].placed && below < bestY && fitsAt(i, panels[other].x, below)) {
+                        bestX = panels[other].x;
+                        bestY = below;
+                    }
+                }
+                if (bestY != Integer.MAX_VALUE) {
+                    panels[i].x = bestX;
+                    panels[i].y = bestY;
+                }
+            }
+            clampPanel(panels[i]);
+            panels[i].placed = true;
+        }
+    }
+
+    /** Whether a panel would be fully on the screen at a place, without touching the panels placed so far. */
+    private boolean fitsAt(int index, int x, int y) {
+        int h = panelHeight(index);
+        if (x + PANEL_WIDTH > width || y > MARGIN && y + h > height - SEARCH_SPACE) {
+            return false;
+        }
+        for (int i = 0; i < panels.length; i++) {
+            Panel other = panels[i];
+            if (i != index && other.placed && x < other.x + PANEL_WIDTH && other.x < x + PANEL_WIDTH
+                    && y < other.y + panelHeight(i) && other.y < y + h) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The height of a panel with all of its features folded. */
+    private int panelHeight(int index) {
+        Panel panel = panels[index];
+        int content = columns.get(index).features().size() * ROW_HEIGHT;
+        return HEADER_HEIGHT + (panel.open ? Math.min(content, maxBody(panel)) : 0) + FOOTER_HEIGHT;
+    }
+
+    private int maxBody(Panel panel) {
+        return Math.max(ROW_HEIGHT, height - SEARCH_SPACE - panel.y - HEADER_HEIGHT - FOOTER_HEIGHT);
     }
 
     private boolean hovered(int x, int y, int w, int h) {
@@ -308,8 +375,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 content += featureHeight(feature);
             }
         }
-        int maxBody = Math.max(ROW_HEIGHT, height - SEARCH_SPACE - y - HEADER_HEIGHT - FOOTER_HEIGHT);
-        int body = panel.open ? Math.min(content, maxBody) : 0;
+        int body = panel.open ? Math.min(content, maxBody(panel)) : 0;
         panel.scrollMax = Math.max(0, content - body);
         panel.scroll = clamp(panel.scroll, 0, panel.scrollMax);
         int total = HEADER_HEIGHT + body + FOOTER_HEIGHT;
@@ -740,6 +806,8 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         int x;
         int y;
         boolean open = true;
+        /** Whether it has a position that the player saved or that was found for it. */
+        boolean placed;
         int scroll;
         int scrollMax;
         int height;

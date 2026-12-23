@@ -57,7 +57,10 @@ abstract class TerminalView {
 
     /** Clicks whatever is under a point. A click on a wrong slot, or with the wrong button, does nothing. */
     private boolean click(Screen screen, double x, double y, boolean rightButton) {
-        int slot = TerminalGui.slotAt(Minecraft.getInstance().font, terminal, style, screen.width, screen.height, x, y);
+        return click(TerminalGui.slotAt(Minecraft.getInstance().font, terminal, style, screen.width, screen.height, x, y), rightButton);
+    }
+
+    private boolean click(int slot, boolean rightButton) {
         boolean correct = terminal.surelyRight(slot);
         Terminal.Click click = terminal.click(slot, rightButton, now());
         if (click == null) {
@@ -81,9 +84,15 @@ abstract class TerminalView {
 
     /**
      * The drop and hotbar keys left click the slot under the mouse, or right click it with Ctrl, also
-     * while held down. Returns false for the keys that close the screen. Every other key does nothing.
+     * while held down. With Melody Keys, 1 to 3 click Melody's buttons instead, wherever the mouse is.
+     * Returns false for the keys that close the screen. Every other key does nothing.
      */
     final boolean key(Screen screen, KeyEvent event) {
+        int melodyButton = terminal.type == TerminalType.MELODY ? MelodyKeys.button(event) : -1;
+        if (melodyButton >= 0) {
+            MelodyKeys.press(event, () -> click(melodyButton, false));
+            return true;
+        }
         Options options = Minecraft.getInstance().options;
         if (UiTextInput.escape(event.shortcutKey()) || options.keyInventory.matches(event)) {
             return false;
