@@ -1,12 +1,14 @@
 package dev.clientnicks;
 
+import dev.clientnicks.terminals.TerminalOptions;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
 public final class AddonOptions {
     private static final Properties PROPS = new Properties();
     private static boolean loaded;
-    private static final Map<String, String> DEFAULTS;
+    private static final Map<String, String> DEFAULTS = new HashMap<>(TerminalOptions.defaults());
     private static final int[] PALETTE;
 
     private AddonOptions() {
@@ -211,7 +213,7 @@ public final class AddonOptions {
     }
 
     static {
-        DEFAULTS = Map.ofEntries(Map.entry("legacyRagAxe", "false"), Map.entry("legacyAots", "false"), Map.entry("legacyDaeAxe", "false"), Map.entry("swordBlockRagnarok", "false"), Map.entry("swordBlockHalberd", "false"), Map.entry("swordBlockDaedalus", "false"), Map.entry("radioHideWeak", "true"), Map.entry("radioHideStrong", "true"), Map.entry("radioHideEnjoyers", "true"), Map.entry("hellstormRainbow", "false"), Map.entry("hellstormDuration", "20"), Map.entry("ragFailAlert", "true"), Map.entry("ragCastAlert", "true"), Map.entry("ragRainbow", "false"), Map.entry("ragSize", "200"), Map.entry("ragStrength", "true"), Map.entry("ragAnnounce", "false"), Map.entry("slotShowBound", "true"), Map.entry("slotHoverOnly", "true"), Map.entry("slotDrawBorders", "true"), Map.entry("slotDrawLines", "true"), Map.entry("slotBorderColor", "#FFAFAF"), Map.entry("slotLineColor", "#FFFFFF"), Map.entry("healthOnlySelf", "false"), Map.entry("healthSelf", "true"), Map.entry("healthOthers", "true"), Map.entry("healthFirstPerson", "false"), Map.entry("starMiniboss", "false"), Map.entry("starOpacity", "0.25"), Map.entry("starColor", "#FF5555"), Map.entry("starStarred", "true"), Map.entry("starFel", "true"), Map.entry("starBat", "true"), Map.entry("alertClear", "true"), Map.entry("alertGreen", "true"), Map.entry("alertDuration", "40"), Map.entry("beamColor", "#FFFFFF"), Map.entry("beamRainbow", "false"), Map.entry("beamHideSheep", "false"), Map.entry("beamWidth", "3"), Map.entry("beamDuration", "50"), Map.entry("invColor", "#55FFFF"), Map.entry("invLore", "true"), Map.entry("invMath", "true"), Map.entry("timeHour", "12.0"), Map.entry("pearlColor", "#B266FF"), Map.entry("leapRainbowCorners", "false"), Map.entry("leapShowClass", "true"), Map.entry("leapScale", "100"), Map.entry("leapKey1", "49"), Map.entry("leapKey2", "50"), Map.entry("leapKey3", "51"), Map.entry("leapKey4", "52"));
+        DEFAULTS.putAll(Map.ofEntries(Map.entry("legacyRagAxe", "false"), Map.entry("legacyAots", "false"), Map.entry("legacyDaeAxe", "false"), Map.entry("swordBlockRagnarok", "false"), Map.entry("swordBlockHalberd", "false"), Map.entry("swordBlockDaedalus", "false"), Map.entry("radioHideWeak", "true"), Map.entry("radioHideStrong", "true"), Map.entry("radioHideEnjoyers", "true"), Map.entry("hellstormRainbow", "false"), Map.entry("hellstormDuration", "20"), Map.entry("ragFailAlert", "true"), Map.entry("ragCastAlert", "true"), Map.entry("ragRainbow", "false"), Map.entry("ragSize", "200"), Map.entry("ragStrength", "true"), Map.entry("ragAnnounce", "false"), Map.entry("slotShowBound", "true"), Map.entry("slotHoverOnly", "true"), Map.entry("slotDrawBorders", "true"), Map.entry("slotDrawLines", "true"), Map.entry("slotBorderColor", "#FFAFAF"), Map.entry("slotLineColor", "#FFFFFF"), Map.entry("healthOnlySelf", "false"), Map.entry("healthSelf", "true"), Map.entry("healthOthers", "true"), Map.entry("healthFirstPerson", "false"), Map.entry("starMiniboss", "false"), Map.entry("starOpacity", "0.25"), Map.entry("starColor", "#FF5555"), Map.entry("starStarred", "true"), Map.entry("starFel", "true"), Map.entry("starBat", "true"), Map.entry("alertClear", "true"), Map.entry("alertGreen", "true"), Map.entry("alertDuration", "40"), Map.entry("beamColor", "#FFFFFF"), Map.entry("beamRainbow", "false"), Map.entry("beamHideSheep", "false"), Map.entry("beamWidth", "3"), Map.entry("beamDuration", "50"), Map.entry("invColor", "#55FFFF"), Map.entry("invLore", "true"), Map.entry("invMath", "true"), Map.entry("timeHour", "12.0"), Map.entry("pearlColor", "#B266FF"), Map.entry("leapRainbowCorners", "false"), Map.entry("leapShowClass", "true"), Map.entry("leapScale", "100"), Map.entry("leapKey1", "49"), Map.entry("leapKey2", "50"), Map.entry("leapKey3", "51"), Map.entry("leapKey4", "52")));
         PALETTE = new int[]{0, 170, 43520, 43690, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
     }
 }
