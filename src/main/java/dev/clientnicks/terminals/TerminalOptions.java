@@ -69,7 +69,6 @@ public final class TerminalOptions {
 
     // Extras.
     public static final String TIMES = "termTimes";
-    public static final String SIM_PING = "termSimPing";
     public static final String SIM_AUTO_NEXT = "termSimAutoNext";
 
     private static final Map<String, String> VALUES = Map.ofEntries(
@@ -121,7 +120,6 @@ public final class TerminalOptions {
             Map.entry(LAST_CLICK_DELAY, "350"),
             Map.entry(KEY_CPS, "15"),
             Map.entry(TIMES, "false"),
-            Map.entry(SIM_PING, "0"),
             Map.entry(SIM_AUTO_NEXT, "false"));
 
     private TerminalOptions() {
