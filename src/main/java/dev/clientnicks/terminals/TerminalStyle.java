@@ -15,10 +15,12 @@ final class TerminalStyle {
     private static final int LIGHT_TEXT = 0xFFFFFFFF;
 
     final boolean chroma = AddonOptions.yes(TerminalOptions.CHROMA_EDGE);
+    final boolean showName = AddonOptions.yes(TerminalOptions.SHOW_NAME);
     /** Corner radius, slot gap and inner margin in GUI pixels. */
     final int radius = AddonOptions.num(TerminalOptions.SMOOTHNESS, 6, 0, 15);
     final int gap = AddonOptions.num(TerminalOptions.GAP, 4, 0, 12);
-    final int padding = AddonOptions.num(TerminalOptions.PADDING, 8, 0, 20);
+    /** At least as wide as the edge, so that the buttons never cover it. */
+    final int padding = Math.max(1, AddonOptions.num(TerminalOptions.PADDING, 8, 0, 20));
     final SlotStyle slotStyle = SlotStyle.chosen();
     final boolean emptySlots = AddonOptions.yes(TerminalOptions.EMPTY_SLOTS);
     final int edge = color(TerminalOptions.EDGE);

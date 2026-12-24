@@ -8,6 +8,7 @@ import java.util.Map;
 public final class TerminalOptions {
     // The card and its buttons.
     public static final String CHROMA_EDGE = "termChromaEdge";
+    public static final String SHOW_NAME = "termShowName";
     public static final String SMOOTHNESS = "termSmoothness";
     public static final String SIZE = "termSize";
     public static final String GAP = "termGap";
@@ -73,6 +74,7 @@ public final class TerminalOptions {
 
     private static final Map<String, String> VALUES = Map.ofEntries(
             Map.entry(CHROMA_EDGE, "false"),
+            Map.entry(SHOW_NAME, "true"),
             Map.entry(SMOOTHNESS, "6"),
             Map.entry(SIZE, "100"),
             Map.entry(GAP, "4"),

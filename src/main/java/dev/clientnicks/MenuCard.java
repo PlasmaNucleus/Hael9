@@ -21,7 +21,10 @@ public final class MenuCard {
     public static final int OUTLINE = 0xFF4A5557;
     private static final int SHADOW = 0x14000000;
 
-    /** Where a card goes, in real pixels. The header ends at {@code bodyTop} and the footer starts at {@code bodyBottom}. */
+    /**
+     * Where a card goes, in real pixels. The header ends at {@code bodyTop} and the footer starts at {@code bodyBottom}.
+     * Either can have no height, and the body then takes over its rounded corners.
+     */
     public record Box(int x0, int y0, int x1, int y1, int bodyTop, int bodyBottom, int radius) {
     }
 
@@ -57,13 +60,17 @@ public final class MenuCard {
                     radius + spread, true, true, SHADOW, scale);
         }
         int inner = Math.max(0, radius - overlap);
-        PixelShapes.fill(canvas, x0 + overlap, y0 + overlap, x1 - overlap, box.bodyTop(), inner, true, false, look.surface(), 1);
-        PixelShapes.fill(canvas, x0 + overlap, box.bodyTop(), x1 - overlap, box.bodyBottom(), 0, false, false, look.body(), 1);
+        boolean header = box.bodyTop() > y0;
+        boolean footer = box.bodyBottom() < y1;
+        int bodyTop = header ? box.bodyTop() : y0 + overlap;
+        int bodyBottom = footer ? box.bodyBottom() : y1 - overlap;
+        PixelShapes.fill(canvas, x0 + overlap, y0 + overlap, x1 - overlap, bodyTop, inner, true, false, look.surface(), 1);
+        PixelShapes.fill(canvas, x0 + overlap, bodyTop, x1 - overlap, bodyBottom, inner, !header, !footer, look.body(), 1);
         if (hover > 0) {
-            PixelShapes.fill(canvas, x0 + overlap, box.bodyTop(), x1 - overlap, box.bodyBottom(), 0, false, false,
+            PixelShapes.fill(canvas, x0 + overlap, bodyTop, x1 - overlap, bodyBottom, inner, !header, !footer,
                     PixelShapes.fade(HOVER, hover), 1);
         }
-        PixelShapes.fill(canvas, x0 + overlap, box.bodyBottom(), x1 - overlap, y1 - overlap, inner, false, true, look.surface(), 1);
+        PixelShapes.fill(canvas, x0 + overlap, bodyBottom, x1 - overlap, y1 - overlap, inner, false, true, look.surface(), 1);
         PixelShapes.outline(canvas, x0, y0, x1, y1, radius, edge, look.edge(), look.chroma() ? 2 * scale : Integer.MAX_VALUE);
     }
 }
