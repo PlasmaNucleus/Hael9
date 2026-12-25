@@ -16,9 +16,7 @@ public final class TerminalSimMenu extends CardScreen {
     private static final int SMALL = 18;
     private static final int COLUMNS = 2;
     private static final int TERMINAL_ROWS = 3;
-    private static final int HEIGHT = 2 * MenuCard.PADDING + TERMINAL_ROWS * (BIG + GAP) + 2 * (SMALL + GAP) + 8;
-    private static final int PING_STEP = 25;
-    private static final int MAX_PING = 500;
+    private static final int HEIGHT = 2 * MenuCard.PADDING + TERMINAL_ROWS * (BIG + GAP) + SMALL + GAP + 8;
 
     private final Map<TerminalType, String> best = new EnumMap<>(TerminalType.class);
     /** What happened in the terminal just played, or how to use the menu. */
@@ -35,10 +33,6 @@ public final class TerminalSimMenu extends CardScreen {
 
     void setStatus(String status) {
         this.status = status;
-    }
-
-    static int ping() {
-        return AddonOptions.num(TerminalOptions.SIM_PING, 0, 0, MAX_PING);
     }
 
     static boolean autoNext() {
@@ -64,11 +58,6 @@ public final class TerminalSimMenu extends CardScreen {
         Minecraft.getInstance().gui.setScreen(new TerminalSimScreen(this, type));
     }
 
-    private void changePing(int direction) {
-        int ping = Math.max(0, Math.min(MAX_PING, ping() + direction * PING_STEP));
-        AddonOptions.set(TerminalOptions.SIM_PING, Integer.toString(ping));
-    }
-
     @Override
     protected void content() {
         int x = left() + MenuCard.PADDING;
@@ -85,14 +74,9 @@ public final class TerminalSimMenu extends CardScreen {
             centered(best.get(type), bx, by + 16, w, MenuCard.TEXT_DIM);
         }
         y += TERMINAL_ROWS * (BIG + GAP);
-        button(x, y, full, SMALL, "Random Terminal", false, () -> open(null));
-        y += SMALL + GAP;
-        button(x, y, w, SMALL, "Auto Next: " + (autoNext() ? "On" : "Off"), autoNext(),
+        button(x, y, w, SMALL, "Random Terminal", false, () -> open(null));
+        button(x + w + GAP, y, w, SMALL, "Auto Next: " + (autoNext() ? "On" : "Off"), autoNext(),
                 () -> AddonOptions.set(TerminalOptions.SIM_AUTO_NEXT, Boolean.toString(!autoNext())));
-        int px = x + w + GAP;
-        button(px, y, SMALL, SMALL, "-", false, () -> changePing(-1));
-        centered("Ping: " + ping() + "ms", px + SMALL, y + (SMALL - 8) / 2, w - 2 * SMALL, MenuCard.TEXT);
-        button(px + w - SMALL, y, SMALL, SMALL, "+", false, () -> changePing(1));
         y += SMALL + GAP;
         centered(fit(status, full), x, y + 1, full, MenuCard.TEXT_DIM);
     }

@@ -245,6 +245,8 @@ public final class FeatureRegistry {
     private static MenuFeature terminalSolver(ScreenActions screen) {
         return MenuFeature.of(TerminalSolver.FEATURE, "Terminal Solver", "Renders a custom gui for F7 terminals",
                 extended(TerminalOptions.CHROMA_EDGE, "Chroma Edge", "Make the edge of the terminal gui polychromatic."),
+                extended(TerminalOptions.SHOW_NAME, "Show Name", "Write the terminal's name above its buttons, such as \"COLORS: RED\". "
+                        + "With this off the gui also gets smaller."),
                 whole(TerminalOptions.SMOOTHNESS, "Smoothness", "How round the corners of the gui and its buttons are (0 to 15).", 1, 0, 15),
                 whole(TerminalOptions.SIZE, "UI Size %", "Size of the terminal gui (50 to 300). It shrinks by itself when it would not fit your screen.", 10, 50, 300),
                 whole(TerminalOptions.GAP, "Slot Gap", "Space between the solution buttons (0 to 12).", 1, 0, 12),
@@ -279,7 +281,7 @@ public final class FeatureRegistry {
                         color(TerminalOptions.BACKGROUND, "Back", "The background."),
                         whole(TerminalOptions.BACKGROUND_OPACITY, "Opacity %", "How solid the background is (0 to 100).", 5, 0, 100),
                         color(TerminalOptions.EDGE, "Edge", "The edge, when Chroma Edge is off."),
-                        color(TerminalOptions.TITLE, "Title", "The name of the terminal."),
+                        color(TerminalOptions.TITLE, "Title", "The name of the terminal, when Show Name is on."),
                         extended(TerminalOptions.AUTO_TEXT, "Auto Text Color", "Write dark numbers on bright buttons and white ones on dark buttons."),
                         color(TerminalOptions.TEXT, "Text", "The numbers on solution buttons, when Auto Text Color is off."),
                         whole(TerminalOptions.PADDING, "Padding", "Space between the buttons and the edge (0 to 20).", 1, 0, 20),

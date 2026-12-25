@@ -1,8 +1,6 @@
 package dev.clientnicks.terminals;
 
 import dev.clientnicks.MenuCard;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,14 +20,9 @@ final class TerminalSimScreen extends Screen {
     private SimulatedTerminal current;
     private String status = "";
 
-    /** Stands in for the server: clicks take effect after the chosen ping. */
+    /** Stands in for the server, which answers every click right away. */
     private static final class SimulatedTerminal extends TerminalView {
-        private record Sent(Terminal.Click click, long arrives) {
-        }
-
         private final SimTerminal server;
-        private final int ping = TerminalSimMenu.ping();
-        private final Deque<Sent> sent = new ArrayDeque<>();
         private boolean solved;
         /** How long it took, once solved. */
         private long millis;
@@ -42,29 +35,17 @@ final class TerminalSimScreen extends Screen {
 
         @Override
         void send(Terminal.Click click) {
-            sent.add(new Sent(click, now() + ping));
-        }
-
-        /** Handles the clicks that have arrived by now. */
-        void run() {
-            long now = now();
-            while (!solved && !sent.isEmpty() && sent.peek().arrives() <= now) {
-                Terminal.Click click = sent.remove().click();
-                int[] changed = server.click(click);
-                if (changed.length == 0) {
-                    // Like a real server, answer a wrong click by sending the slot again.
-                    terminal.update(server.items, click.slot());
-                    continue;
-                }
-                confirmed();
-                terminal.update(server.items, changed);
-                if (server.solved()) {
-                    solved = true;
-                    millis = now - terminal.openedAt;
-                }
+            int[] changed = server.click(click);
+            if (changed.length == 0) {
+                // Like a real server, answer a wrong click by sending the slot again.
+                terminal.update(server.items, click.slot());
+                return;
             }
-            if (terminal.expire(now)) {
-                terminal.update(server.items);
+            confirmed();
+            terminal.update(server.items, changed);
+            if (server.solved()) {
+                solved = true;
+                millis = now() - terminal.openedAt;
             }
         }
 
@@ -92,7 +73,6 @@ final class TerminalSimScreen extends Screen {
 
     @Override
     public void tick() {
-        current.run();
         current.tick();
         if (!current.solved) {
             return;
@@ -114,7 +94,6 @@ final class TerminalSimScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        current.run();
         current.draw(this, g, mouseX, mouseY);
         g.text(font, status, (width - font.width(status)) / 2, height - STATUS_GAP, MenuCard.TEXT, true);
     }

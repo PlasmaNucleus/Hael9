@@ -21,7 +21,7 @@ final class TerminalGui {
     private static final int EMPTY_SLOT = 0x12FFFFFF;
 
     /** Where the card and its slots go, in GUI pixels. */
-    private record Layout(int x, int y, int width, int height, int footer, int gridX, int gridY, int slot, int gap) {
+    private record Layout(int x, int y, int width, int height, int radius, int header, int footer, int gridX, int gridY, int slot, int gap) {
         int slotX(int column) {
             return gridX + column * (slot + gap);
         }
@@ -44,26 +44,37 @@ final class TerminalGui {
         return terminal.heading.toUpperCase(Locale.ROOT);
     }
 
-    /** A card in the middle of the screen, shrunk if needed so that it fits. */
+    /**
+     * A card in the middle of the screen, shrunk if needed so that it fits. Without a name it has no header and
+     * footer either, and is only an even margin round the slots.
+     */
     private static Layout layout(Font font, Terminal terminal, TerminalStyle style, int screenWidth, int screenHeight) {
         int rows = terminal.type.rows;
         int columns = terminal.type.columns;
         int gap = style.gap;
-        // Tall enough that the bottom corners fit inside the footer.
-        int footer = Math.max(MenuCard.FOOTER, style.radius);
+        int header = 0;
+        int footer = 0;
+        int nameWidth = 0;
+        if (style.showName) {
+            header = MenuCard.HEADER;
+            // Tall enough that the bottom corners fit inside the footer.
+            footer = Math.max(MenuCard.FOOTER, style.radius);
+            nameWidth = font.width(heading(terminal)) + 2 * MenuCard.PADDING;
+        }
         int sides = 2 * (style.padding + SCREEN_MARGIN);
         int slot = Math.round(SLOT * style.size(terminal.type));
         slot = Math.min(slot, (screenWidth - sides - (columns - 1) * gap) / columns);
-        slot = Math.min(slot, (screenHeight - sides - MenuCard.HEADER - footer - (rows - 1) * gap) / rows);
+        slot = Math.min(slot, (screenHeight - sides - header - footer - (rows - 1) * gap) / rows);
         slot = Math.max(SMALLEST_SLOT, slot);
         int gridWidth = columns * slot + (columns - 1) * gap;
         int gridHeight = rows * slot + (rows - 1) * gap;
-        int countWidth = font.width(terminal.progress()) + MenuCard.PADDING;
-        int width = Math.max(gridWidth + 2 * style.padding, font.width(heading(terminal)) + 2 * (countWidth + MenuCard.PADDING));
-        int height = MenuCard.HEADER + gridHeight + 2 * style.padding + footer;
+        int width = Math.max(gridWidth + 2 * style.padding, nameWidth);
+        int height = header + gridHeight + 2 * style.padding + footer;
+        // Without a header and footer, a rounder card would cut into the buttons in its corners.
+        int radius = style.showName ? style.radius : Math.min(style.radius, slot / 2 + style.padding);
         int x = (screenWidth - width) / 2;
         int y = (screenHeight - height) / 2;
-        return new Layout(x, y, width, height, footer, x + (width - gridWidth) / 2, y + MenuCard.HEADER + style.padding, slot, gap);
+        return new Layout(x, y, width, height, radius, header, footer, x + (width - gridWidth) / 2, y + header + style.padding, slot, gap);
     }
 
     /** The window slot drawn at a point of the screen, or -1. */
@@ -87,8 +98,8 @@ final class TerminalGui {
         MenuCard.Look look = new MenuCard.Look(style.surface, style.body, MenuCard.edge(style.chroma, style.edge), style.chroma);
         int bottom = layout.y() + layout.height();
         MenuCard.draw(shapes, new MenuCard.Box(layout.x() * scale, layout.y() * scale, (layout.x() + layout.width()) * scale,
-                bottom * scale, (layout.y() + MenuCard.HEADER) * scale, (bottom - layout.footer()) * scale,
-                style.radius * scale), look, 0, scale);
+                bottom * scale, (layout.y() + layout.header()) * scale, (bottom - layout.footer()) * scale,
+                layout.radius() * scale), look, 0, scale);
         if (terminal instanceof Terminal.Melody melody) {
             drawMelody(shapes, melody, style, layout, hovered, scale);
         } else {
@@ -170,12 +181,11 @@ final class TerminalGui {
     }
 
     private static void drawText(GuiGraphicsExtractor g, Font font, Terminal terminal, TerminalStyle style, Layout layout) {
-        int titleY = layout.y() + (MenuCard.HEADER - 8) / 2 + 1;
-        String heading = heading(terminal);
-        g.text(font, heading, layout.x() + (layout.width() - font.width(heading)) / 2, titleY, style.titleColor, false);
-        String progress = terminal.progress();
-        g.text(font, progress, layout.x() + layout.width() - MenuCard.PADDING - font.width(progress), titleY, MenuCard.TEXT_DIM, false);
-
+        if (style.showName) {
+            String heading = heading(terminal);
+            g.text(font, heading, layout.x() + (layout.width() - font.width(heading)) / 2,
+                    layout.y() + (layout.header() - 8) / 2 + 1, style.titleColor, false);
+        }
         for (int row = 0; row < terminal.type.rows; row++) {
             for (int column = 0; column < terminal.type.columns; column++) {
                 TerminalStyle.Mark mark = style.mark(terminal, terminal.type.slot(row, column));

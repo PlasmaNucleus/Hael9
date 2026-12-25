@@ -8,6 +8,7 @@ import java.util.Map;
 public final class TerminalOptions {
     // The card and its buttons.
     public static final String CHROMA_EDGE = "termChromaEdge";
+    public static final String SHOW_NAME = "termShowName";
     public static final String SMOOTHNESS = "termSmoothness";
     public static final String SIZE = "termSize";
     public static final String GAP = "termGap";
@@ -68,11 +69,11 @@ public final class TerminalOptions {
 
     // Extras.
     public static final String TIMES = "termTimes";
-    public static final String SIM_PING = "termSimPing";
     public static final String SIM_AUTO_NEXT = "termSimAutoNext";
 
     private static final Map<String, String> VALUES = Map.ofEntries(
             Map.entry(CHROMA_EDGE, "false"),
+            Map.entry(SHOW_NAME, "true"),
             Map.entry(SMOOTHNESS, "6"),
             Map.entry(SIZE, "100"),
             Map.entry(GAP, "4"),
@@ -119,7 +120,6 @@ public final class TerminalOptions {
             Map.entry(LAST_CLICK_DELAY, "350"),
             Map.entry(KEY_CPS, "15"),
             Map.entry(TIMES, "false"),
-            Map.entry(SIM_PING, "0"),
             Map.entry(SIM_AUTO_NEXT, "false"));
 
     private TerminalOptions() {

@@ -37,7 +37,6 @@ abstract class Terminal {
     /** Clicked slots the server has not answered for yet, oldest first. */
     private final List<Integer> pending = new ArrayList<>();
     private long lastClickAt;
-    private int mostClicks;
 
     private Terminal(TerminalType type, String heading, Rules rules, long now) {
         this.type = type;
@@ -79,7 +78,6 @@ abstract class Terminal {
         }
         solution.clear();
         solve(items, changed);
-        mostClicks = Math.max(mostClicks, solution.size());
         if (rules.predict()) {
             pending.forEach(this::predict);
         }
@@ -139,11 +137,6 @@ abstract class Terminal {
     /** Where a slot comes in the order of clicks still to make, from 0, or -1 when it needs none. */
     final int order(int slot) {
         return solution.indexOf(slot);
-    }
-
-    /** How far along the terminal is, such as "3/10". */
-    String progress() {
-        return mostClicks == 0 ? "" : mostClicks - solution.size() + "/" + mostClicks;
     }
 
     // ---- What differs between terminals --------------------------------------------------
@@ -455,11 +448,6 @@ abstract class Terminal {
         @Override
         boolean lastClick(int slot) {
             return slot == type.slot(type.rows - 1, TerminalType.MELODY_BUTTONS);
-        }
-
-        @Override
-        String progress() {
-            return Math.max(0, row) + "/" + type.rows;
         }
     }
 }
