@@ -11,6 +11,7 @@ import dev.clientnicks.NickManager;
 import dev.clientnicks.RagAxe;
 import dev.clientnicks.Hael9Keys;
 import dev.clientnicks.SlotBinding;
+import dev.clientnicks.VenomStacks;
 import dev.clientnicks.VisualSettings;
 import dev.clientnicks.menu.MenuOption.Button;
 import dev.clientnicks.menu.MenuOption.HexColor;
@@ -239,7 +240,8 @@ public final class FeatureRegistry {
                                 "Click to type ticks; Enter saves, Esc cancels (1-1200).",
                                 LbTickInput::begin)),
                 terminalSolver(screen),
-                MenuFeature.of(MelodyKeys.FEATURE, "Melody Keys", "use buttons 1-3 to click melody terminal buttons."));
+                MenuFeature.of(MelodyKeys.FEATURE, "Melody Keys", "use buttons 1-3 to click melody terminal buttons."),
+                MenuFeature.of(VenomStacks.FEATURE, "Venom Stacks", "Shows a counter for Venomous stacks onto Storm."));
     }
 
     private static MenuFeature terminalSolver(ScreenActions screen) {

@@ -86,3 +86,6 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 1. LB Timer
 2. Terminal Solver
 3. Melody Keys
+4. Venom Stacks
+
+Use the Edit GUI button in the /hael9 menu to move the Venom Stacks counter. Hold Shift for a grid.

@@ -3,6 +3,7 @@ package dev.clientnicks.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.clientnicks.RagAxe;
+import dev.clientnicks.VenomStacks;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.protocol.Packet;
@@ -16,6 +17,7 @@ public abstract class RagAxeBundleMixin {
             target = "Lnet/minecraft/network/protocol/Packet;handle(Lnet/minecraft/network/PacketListener;)V"))
     private void hael9$ragAxeBundled(Packet<?> packet, PacketListener listener, Operation<Void> original) {
         RagAxe.onPacket(packet);
+        VenomStacks.onPacket(packet);
         original.call(packet, listener);
     }
 }

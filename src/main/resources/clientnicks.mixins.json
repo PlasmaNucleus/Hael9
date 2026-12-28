@@ -7,6 +7,7 @@
     "HellstormTickMixin",
     "RagAxePacketMixin",
     "RagAxeBundleMixin",
+    "VenomClickMixin",
     "SearchGuardAbstractRecipeBookScreenMixin",
     "SearchGuardAnvilScreenMixin",
     "SearchGuardCreativeModeInventoryScreenMixin",

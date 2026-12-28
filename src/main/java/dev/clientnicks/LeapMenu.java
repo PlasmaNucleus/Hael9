@@ -126,6 +126,29 @@ public final class LeapMenu {
         return FORMATTING.matcher(text).replaceAll("").trim();
     }
 
+    /** Your own class from the tab list. While you are dead this is the last one seen, or UNKNOWN. */
+    public static DungeonClass ownClass() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc.getConnection();
+        if (connection == null) {
+            return DungeonClass.UNKNOWN;
+        }
+        String self = mc.getUser().getName();
+        String key = self.toLowerCase(Locale.ROOT);
+        for (PlayerInfo info : connection.getOnlinePlayers()) {
+            Component display = info.getTabListDisplayName();
+            Matcher matcher = display == null ? null : TAB_ENTRY.matcher(plain(display.getString()));
+            if (matcher != null && matcher.find() && matcher.group(1).equalsIgnoreCase(self)) {
+                DungeonClass type = DungeonClass.of(matcher.group(2));
+                if (type != DungeonClass.UNKNOWN) {
+                    KNOWN.put(key, type);
+                }
+                break;
+            }
+        }
+        return KNOWN.getOrDefault(key, DungeonClass.UNKNOWN);
+    }
+
     /** Reads every other player's class from the tab list, keeping the last class seen for dead players. */
     private static List<Teammate> tabTeammates(Minecraft mc) {
         ClientPacketListener connection = mc.getConnection();
