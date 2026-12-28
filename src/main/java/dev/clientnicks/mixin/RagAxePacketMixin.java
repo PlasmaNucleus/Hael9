@@ -1,6 +1,5 @@
 package dev.clientnicks.mixin;
 
-import dev.clientnicks.ArchCrit;
 import dev.clientnicks.RagAxe;
 import dev.clientnicks.VenomStacks;
 import net.minecraft.network.PacketListener;
@@ -21,6 +20,5 @@ public abstract class RagAxePacketMixin<T extends PacketListener> {
     private void hael9$ragAxePacket(CallbackInfo ci) {
         RagAxe.onPacket(packet);
         VenomStacks.onPacket(packet);
-        ArchCrit.onPacket(packet);
     }
 }

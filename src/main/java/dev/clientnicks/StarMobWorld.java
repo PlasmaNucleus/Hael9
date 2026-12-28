@@ -169,7 +169,7 @@ public final class StarMobWorld {
     }
 
     /** The mob that a name tag was spawned for, also while it is dying, or null when no mob has the expected id. */
-    private static Entity owner(ClientLevel level, Entity stand, String name) {
+    static Entity owner(ClientLevel level, Entity stand, String name) {
         int offset = name.toUpperCase(Locale.ROOT).contains("WITHERMANCER") ? 3 : 1;
         Entity owner = level.getEntity(stand.getId() - offset);
         boolean mob = owner instanceof LivingEntity && owner.getType() != EntityTypes.ARMOR_STAND
