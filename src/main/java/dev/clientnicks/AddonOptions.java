@@ -1,5 +1,6 @@
 package dev.clientnicks;
 
+import dev.clientnicks.terminals.SlotStyle;
 import dev.clientnicks.terminals.TerminalOptions;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +26,11 @@ public final class AddonOptions {
         PROPS.putIfAbsent("starOutlineColor", hex(0xFF000000 | parseColor(PROPS.getProperty("starColor"), defaultColor("starColor"))));
         // The background's normal opacity used to be called 85%.
         moveOpacity("termBackgroundOpacity", TerminalOptions.BACKGROUND, (MenuCard.BODY >>> 24) / 255.0 / 85);
+        // The style of terminal buttons used to be saved as a number.
+        String style = PROPS.getProperty(TerminalOptions.SLOT_STYLE, "");
+        if (style.matches("[0-2]")) {
+            PROPS.setProperty(TerminalOptions.SLOT_STYLE, SlotStyle.values()[Integer.parseInt(style)].label);
+        }
     }
 
     /** Moves an opacity that older versions kept as an option of its own into its colour. */

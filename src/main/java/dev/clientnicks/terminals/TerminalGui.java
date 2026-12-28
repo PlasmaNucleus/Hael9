@@ -91,7 +91,7 @@ final class TerminalGui {
                      int screenWidth, int screenHeight, int mouseX, int mouseY) {
         g.fill(0, 0, screenWidth, screenHeight, DIM);
         Layout layout = layout(font, terminal, style, screenWidth, screenHeight);
-        int hovered = slotAt(font, terminal, style, screenWidth, screenHeight, mouseX, mouseY);
+        int hovered = style.hoverHighlight ? slotAt(font, terminal, style, screenWidth, screenHeight, mouseX, mouseY) : -1;
         int scale = PixelShapes.scale();
 
         ShapeBatch shapes = new ShapeBatch(g, scale);
