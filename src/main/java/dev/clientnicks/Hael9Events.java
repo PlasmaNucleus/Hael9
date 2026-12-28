@@ -26,6 +26,7 @@ public final class Hael9Events {
             InventorySearch.tick();
             MageBeamTracks.tick();
             VenomStacks.tick();
+            ArchCrit.tick();
             LocalTime.apply();
         });
         ClientReceiveMessageEvents.ALLOW_GAME.register(RadioMessages::allow);
@@ -34,12 +35,14 @@ public final class Hael9Events {
             if (!overlay) {
                 RagAxe.onChat(message);
                 VenomStacks.onChat(message);
+                ArchCrit.onChat(message);
                 TerminalSolver.onChat(message);
             }
         });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, receptionTimestamp) -> LbTimer.onChat(message));
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             StarMobWorld.render(context);
+            ArchCrit.render(context);
             MageBeamTracks.render(context);
             PearlTrajectory.render(context);
         });
