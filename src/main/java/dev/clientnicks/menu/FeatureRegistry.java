@@ -1,6 +1,7 @@
 package dev.clientnicks.menu;
 
 import dev.clientnicks.AddonOptions;
+import dev.clientnicks.ChatPeekState;
 import dev.clientnicks.ContainerSizes;
 import dev.clientnicks.HellstormTimer;
 import dev.clientnicks.LbTickInput;
@@ -252,7 +253,6 @@ public final class FeatureRegistry {
                 whole(TerminalOptions.SMOOTHNESS, "Smoothness", "How round the corners of the gui and its buttons are (0 to 15).", 1, 0, 15),
                 whole(TerminalOptions.SIZE, "UI Size %", "Size of the terminal gui (50 to 300). It shrinks by itself when it would not fit your screen.", 10, 50, 300),
                 whole(TerminalOptions.GAP, "Slot Gap", "Space between the solution buttons (0 to 12).", 1, 0, 12),
-                soundButton(TerminalSound.CLICK, "The sound for clicking a correct solution", screen),
                 section("Solution Colors", "Colors of the slots to click in Panes, Starts With and Colors.",
                         color(TerminalOptions.PANES, "Panes", "The panes to click in \"Correct all the panes!\"."),
                         color(TerminalOptions.STARTS_WITH, "Starts With", "The items to click in \"What starts with\"."),
@@ -287,8 +287,9 @@ public final class FeatureRegistry {
                         color(TerminalOptions.TEXT, "Text", "The numbers on solution buttons, when Auto Text Color is off."),
                         whole(TerminalOptions.PADDING, "Padding", "Space between the buttons and the edge (0 to 20).", 1, 0, 20),
                         extended(TerminalOptions.EMPTY_SLOTS, "Empty Slots", "Show a faint square for slots that need no click.")),
-                section("Sounds", "Volume and pitch of the click sound, and a sound for finishing a terminal.",
+                section("Sounds", "The sounds for clicking a correct solution and for finishing a terminal.",
                         extended(TerminalSound.CLICK.onKey, "Click Sound", "Play your click sound instead of Hypixel's. Off keeps Hypixel's sound."),
+                        soundButton(TerminalSound.CLICK, "The sound for clicking a correct solution", screen),
                         whole(TerminalSound.CLICK.volumeKey, "Volume %", "Volume of the click sound (0 to 100).", 5, 0, 100),
                         whole(TerminalSound.CLICK.pitchKey, "Pitch %", "Pitch of the click sound (50 to 200).", 10, 50, 200),
                         extended(TerminalSound.FINISH.onKey, "Finish Sound", "Play a sound when you finish a terminal."),
@@ -369,7 +370,9 @@ public final class FeatureRegistry {
                 MenuFeature.of("autoCopyScreenshot", "Copy Screenshot", "Copy captured screenshots to the system clipboard."),
                 MenuFeature.of("peekChat", "Peek Chat", "Allows peeking at chat while holding a keybind.",
                         new Button(() -> "Peek Key: " + (screen.capturingPeekKey() ? "Press a key..." : Hael9Keys.label(Hael9Keys.PEEK_CHAT)),
-                                "Click and press your preferred hold-to-peek key. Also under Options > Controls.", screen::capturePeekKey)),
+                                "Click and press your preferred hold-to-peek key. Also under Options > Controls.", screen::capturePeekKey),
+                        new Stepper("Height", "Height of the chat while peeking, in pixels. A line of chat is 9 pixels high.",
+                                () -> Integer.toString(ChatPeekState.height()), ChatPeekState::stepHeight)),
                 MenuFeature.of("hideFrontView", "Hide Front View",
                         "Cycle between first person and rear third person, skipping front view."),
                 MenuFeature.of("leatherHexTooltip", "Leather Hex Tooltip", "Append a #RRGGBB dye code to dyed leather-armour lore."),
