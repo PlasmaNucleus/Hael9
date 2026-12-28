@@ -25,7 +25,8 @@ import net.minecraft.network.chat.Component;
  * The /hael9 menu, drawn as a compact dark click GUI: one small floating panel per category from
  * {@link FeatureRegistry}. Drag a panel by its header and right-click the header to fold it.
  * Left-click toggles a feature, right-click expands its options, and the box at the bottom filters
- * by name. Panel positions and folds are saved in the {@code gui} section of the config.
+ * by name. The button beside it opens {@link HudEditorScreen}.
+ * Panel positions and folds are saved in the {@code gui} section of the config.
  *
  * <p>Everything is drawn by hand each frame. While drawing, every clickable area is recorded as a
  * {@link Hit}, and clicks are matched against that list, topmost first.
@@ -47,6 +48,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private static final int SEARCH_WIDTH = 150;
     private static final int SEARCH_HEIGHT = 15;
     private static final int SEARCH_SPACE = 28;
+    private static final String EDIT_GUI = "Edit GUI";
     private static final int SCROLL_STEP = ROW_HEIGHT * 2;
 
     // A dark tonal palette with a cyan accent.
@@ -366,6 +368,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             drawPanel(g, index);
         }
         drawSearch(g, mouseX, mouseY, partialTick);
+        drawEditButton(g);
         drawTooltip(g, mouseX, mouseY);
     }
 
@@ -594,6 +597,21 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         rounded(g, x - 1, y - 1, SEARCH_WIDTH + 2, SEARCH_HEIGHT + 2, search.isFocused() ? ACCENT : OUTLINE, true, true);
         rounded(g, x, y, SEARCH_WIDTH, SEARCH_HEIGHT, SURFACE, true, true);
         search.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+    }
+
+    /** The button beside the search box that opens the editor for things drawn over the game. */
+    private void drawEditButton(GuiGraphicsExtractor g) {
+        int x = searchX() + SEARCH_WIDTH + PANEL_GAP;
+        int y = searchY();
+        int w = font.width(EDIT_GUI) + 12;
+        boolean hover = hovered(x, y, w, SEARCH_HEIGHT);
+        rounded(g, x - 1, y - 1, w + 2, SEARCH_HEIGHT + 2, hover ? ACCENT : OUTLINE, true, true);
+        rounded(g, x, y, w, SEARCH_HEIGHT, hover ? SURFACE_HIGH : SURFACE, true, true);
+        text(g, EDIT_GUI, x + 6, y + 4, TEXT);
+        hits.add(new Hit(x, y, w, SEARCH_HEIGHT, () -> Minecraft.getInstance().gui.setScreen(new HudEditorScreen()), null));
+        if (hover) {
+            tooltip = "Move the things that Hael9 draws on your screen.";
+        }
     }
 
     private void drawTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {

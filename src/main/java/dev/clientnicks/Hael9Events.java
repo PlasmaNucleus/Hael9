@@ -25,6 +25,7 @@ public final class Hael9Events {
             RoomNotice.tick();
             InventorySearch.tick();
             MageBeamTracks.tick();
+            VenomStacks.tick();
             LocalTime.apply();
         });
         ClientReceiveMessageEvents.ALLOW_GAME.register(RadioMessages::allow);
@@ -32,6 +33,7 @@ public final class Hael9Events {
             LbTimer.onChat(message);
             if (!overlay) {
                 RagAxe.onChat(message);
+                VenomStacks.onChat(message);
                 TerminalSolver.onChat(message);
             }
         });
@@ -43,5 +45,7 @@ public final class Hael9Events {
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("hael9", "lb_timer"),
                 (graphics, deltaTracker) -> LbTimer.draw(graphics));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("hael9", "movable"),
+                (graphics, deltaTracker) -> HudLayout.draw(graphics));
     }
 }

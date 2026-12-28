@@ -1,6 +1,7 @@
 package dev.clientnicks.mixin;
 
 import dev.clientnicks.RagAxe;
+import dev.clientnicks.VenomStacks;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.protocol.Packet;
 import org.spongepowered.asm.mixin.Final;
@@ -18,5 +19,6 @@ public abstract class RagAxePacketMixin<T extends PacketListener> {
     @Inject(method = "handle", at = @At("HEAD"), require = 0)
     private void hael9$ragAxePacket(CallbackInfo ci) {
         RagAxe.onPacket(packet);
+        VenomStacks.onPacket(packet);
     }
 }
