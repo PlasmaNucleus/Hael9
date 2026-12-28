@@ -40,6 +40,11 @@ public final class MenuCard {
         return new Look(SURFACE, BODY, edge(chroma, edgeColor), chroma);
     }
 
+    /** The header and footer colour for a body colour. They are a little more solid than the body, as in the usual colours. */
+    public static int surface(int body) {
+        return Math.min(0xFF, Math.round((body >>> 24) * (SURFACE >>> 24) / (float) (BODY >>> 24))) << 24 | body & 0xFFFFFF;
+    }
+
     public static PixelShapes.EdgeColor edge(boolean chroma, int color) {
         return chroma ? PixelShapes.chroma() : position -> color;
     }

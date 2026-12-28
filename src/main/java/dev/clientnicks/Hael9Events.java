@@ -34,6 +34,7 @@ public final class Hael9Events {
             if (!overlay) {
                 RagAxe.onChat(message);
                 VenomStacks.onChat(message);
+                LeapMenu.onChat(message);
                 TerminalSolver.onChat(message);
             }
         });
