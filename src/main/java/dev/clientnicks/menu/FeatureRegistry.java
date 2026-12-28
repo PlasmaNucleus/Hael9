@@ -247,10 +247,10 @@ public final class FeatureRegistry {
                 MenuFeature.of(MelodyKeys.FEATURE, "Melody Keys", "use buttons 1-3 to click melody terminal buttons."),
                 MenuFeature.of(VenomStacks.FEATURE, "Venom Stacks", "Shows a counter for Venomous stacks onto Storm."),
                 MenuFeature.of(ArchCrit.FEATURE, "Arch Crit",
-                        "Highlights Wither Skeletons that are hit when in Phase 1 and 2 of the f7 bossfight.",
+                        "Highlights Wither Skeletons that are hit with TWAP when in Phase 1 and or 2 of the f7/m7 bossfight.",
                         new Stepper("Phase", "When to highlight: in P1 (Maxor), P2 (Storm) or Both. Only works as Archer.",
                                 ArchCrit::phaseLabel, ArchCrit::stepPhase),
-                        color(ArchCrit.COLOR, "Color", "The boxes around the hit Wither Skeletons.")));
+                        color(ArchCrit.COLOR, "Color", "The boxes around the poisoned Wither Skeletons.")));
     }
 
     private static MenuFeature terminalSolver(ScreenActions screen) {
