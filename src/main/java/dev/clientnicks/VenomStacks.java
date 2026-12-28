@@ -31,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
 public final class VenomStacks {
     public static final String FEATURE = "venomStacks";
     private static final int MAX = 40;
-    private static final String PREFIX = "Venom Stacks: ";
     private static final String STARTED = "[BOSS] Storm: Pathetic Maxor, just like expected.";
     private static final String ENDED = "[BOSS] Storm: I should have known that I stood no chance.";
     /** How long the counter stays after Storm's last message. */
@@ -237,7 +236,7 @@ public final class VenomStacks {
 
         @Override
         public int width(Font font) {
-            return font.width(PREFIX + MAX);
+            return font.width(Integer.toString(MAX));
         }
 
         @Override
@@ -248,8 +247,9 @@ public final class VenomStacks {
         @Override
         public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y, boolean example) {
             int count = example && !visible() ? 25 : hits;
-            graphics.text(font, PREFIX, x, y, 0xFFFFFFFF, true);
-            graphics.text(font, Integer.toString(count), x + font.width(PREFIX), y, color(count), true);
+            String text = Integer.toString(count);
+            // One digit goes in the middle of the space for two.
+            graphics.text(font, text, x + (width(font) - font.width(text)) / 2, y, color(count), true);
         }
     };
 }

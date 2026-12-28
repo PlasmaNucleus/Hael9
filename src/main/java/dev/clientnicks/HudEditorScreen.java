@@ -110,12 +110,11 @@ public final class HudEditorScreen extends Screen {
             int x = HudLayout.x(element, font, width);
             int y = HudLayout.y(element, font, height);
             element.draw(g, font, x, y, true);
-            if (!element.enabled()) {
-                String off = element.label() + " is off";
-                int above = y - PADDING - LINE_HEIGHT;
-                g.text(font, off, Math.clamp(x + (element.width(font) - font.width(off)) / 2, 2, Math.max(2, width - font.width(off) - 2)),
-                        above >= 0 ? above : y + element.height(font) + PADDING + 2, MenuCard.TEXT_DIM, true);
-            }
+            // The element may be as bare as a number, so say what it is.
+            String name = element.enabled() ? element.label() : element.label() + " is off";
+            int above = y - PADDING - LINE_HEIGHT;
+            g.text(font, name, Math.clamp(x + (element.width(font) - font.width(name)) / 2, 2, Math.max(2, width - font.width(name) - 2)),
+                    above >= 0 ? above : y + element.height(font) + PADDING + 2, MenuCard.TEXT_DIM, true);
         }
     }
 
