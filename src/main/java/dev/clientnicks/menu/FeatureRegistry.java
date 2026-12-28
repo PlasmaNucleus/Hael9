@@ -344,6 +344,7 @@ public final class FeatureRegistry {
                         extended("leapShowClass", "Show Class", "Show each teammate's class on their leap button."),
                         whole("leapSmoothness", "Smoothness", "How round the corners of the leap boxes are (0 to 15).", 1, 0, 15),
                         color("leapBoxColor", "Color", "The leap boxes."),
+                        extended("leapUniform", "One Color", "Give the middle of the leap boxes the same color as the top and bottom."),
                         whole("leapScale", "Menu Scale", "Size of the leap menu in percent (50 to 200). It stops growing when it would not fit your screen.", 10, 50, 200),
                         extended("leapAnnounce", "Announce Leap", "Tell your party who you leaped to: /pc Leaped To (name)."),
                         leapKey(0), leapKey(1), leapKey(2), leapKey(3)),
