@@ -174,7 +174,7 @@ final class TerminalGui {
                 PixelShapes.outline(shapes, x0, y0, x1, y1, radius, scale, position -> bright, Integer.MAX_VALUE);
             }
             case BUTTON -> {
-                PixelShapes.smoothFill(shapes, x0, y0, x1, y1, radius, PixelShapes.blend(color, 0xFF000000, 0.45f));
+                PixelShapes.smoothFill(shapes, x0, y0, x1, y1, radius, PixelShapes.blend(color, color & 0xFF000000, 0.45f));
                 PixelShapes.smoothFill(shapes, x0, y0, x1, y1 - 2 * scale, radius, bright);
             }
         }

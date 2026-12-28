@@ -50,15 +50,13 @@ final class TerminalStyle {
     private final int rubixRight2 = color(TerminalOptions.RUBIX_RIGHT_2);
 
     TerminalStyle() {
-        int background = color(TerminalOptions.BACKGROUND) & 0xFFFFFF;
-        int opacity = AddonOptions.num(TerminalOptions.BACKGROUND_OPACITY, 85, 0, 100);
-        // At the normal 85% this is exactly the Leap Menu's card, whose header is a little more solid than its body.
-        body = Math.min(0xFF, Math.round(BODY_ALPHA * opacity / 85f)) << 24 | background;
-        surface = Math.min(0xFF, Math.round(HEADER_ALPHA * opacity / 85f)) << 24 | background;
+        body = color(TerminalOptions.BACKGROUND);
+        // At the normal opacity this is exactly the Leap Menu's card, whose header is a little more solid than its body.
+        surface = Math.min(0xFF, Math.round((body >>> 24) * HEADER_ALPHA / (float) BODY_ALPHA)) << 24 | body & 0xFFFFFF;
     }
 
     private static int color(String key) {
-        return 0xFF000000 | AddonOptions.color(key, 0xFFFFFFFF);
+        return AddonOptions.color(key, 0xFFFFFFFF);
     }
 
     /** The colour of the text on a button. */
@@ -70,8 +68,9 @@ final class TerminalStyle {
             // The middle of an outlined button is always dark.
             return LIGHT_TEXT;
         }
-        // How bright the eye finds the colour, from 0 to 1.
-        float brightness = (0.299f * (button >> 16 & 0xFF) + 0.587f * (button >> 8 & 0xFF) + 0.114f * (button & 0xFF)) / 255f;
+        // How bright the eye finds the colour, from 0 to 1. The dark background shows through a see-through one.
+        float brightness = (0.299f * (button >> 16 & 0xFF) + 0.587f * (button >> 8 & 0xFF) + 0.114f * (button & 0xFF)) / 255f
+                * (button >>> 24) / 255f;
         return brightness > 0.45f ? DARK_TEXT : LIGHT_TEXT;
     }
 

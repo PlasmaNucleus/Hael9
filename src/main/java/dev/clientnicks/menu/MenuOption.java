@@ -36,8 +36,8 @@ public sealed interface MenuOption {
         }
     }
 
-    /** A #RRGGBB colour stored in the extended options under {@code key}, typed in place. */
-    record HexColor(String key, String label, String help) implements MenuOption {
+    /** A colour with its opacity, stored in the extended options under {@code key}. Clicking its box opens a picker. */
+    record ColorBox(String key, String label, String help) implements MenuOption {
     }
 
     /** A group of options that is folded away until it is clicked. {@code id} is unique in the whole menu. */

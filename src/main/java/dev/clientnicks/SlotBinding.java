@@ -166,6 +166,6 @@ public final class SlotBinding {
         try{Reflect.call(pose,"translate",x,y);Reflect.call(pose,"rotate",(float)Math.atan2(dy,dx));Reflect.call(pose,"translate",0f,-0.5f);Reflect.call(pose,"scale",length,1f);Reflect.call(graphics,"fill",0,0,1,1,color);}finally{Reflect.call(pose,"popMatrix");}
     }
     private static void border(Object graphics,int[] p,int color)throws ReflectiveOperationException{
-        int x=p[0]-8,y=p[1]-8;Reflect.call(graphics,"fill",x,y,x+16,y+1,color);Reflect.call(graphics,"fill",x,y+15,x+16,y+16,color);Reflect.call(graphics,"fill",x,y,x+1,y+16,color);Reflect.call(graphics,"fill",x+15,y,x+16,y+16,color);
+        int x=p[0]-8,y=p[1]-8;Reflect.call(graphics,"fill",x,y,x+16,y+1,color);Reflect.call(graphics,"fill",x,y+15,x+16,y+16,color);Reflect.call(graphics,"fill",x,y+1,x+1,y+15,color);Reflect.call(graphics,"fill",x+15,y+1,x+16,y+15,color);
     }
 }

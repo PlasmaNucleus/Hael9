@@ -98,7 +98,7 @@ public final class MageBeamTracks {
             return;
         }
         int color = beamColor();
-        float[] rgba = {(color >> 16 & 0xFF) / 255.0f, (color >> 8 & 0xFF) / 255.0f, (color & 0xFF) / 255.0f, 1.0f};
+        float[] rgba = {(color >> 16 & 0xFF) / 255.0f, (color >> 8 & 0xFF) / 255.0f, (color & 0xFF) / 255.0f, (color >>> 24) / 255.0f};
         float width = AddonOptions.num("beamWidth", 3, 1, 10);
         for (Beam beam : beams) {
             if (beam.drawable() && ticks < beam.expiry) {
@@ -112,9 +112,11 @@ public final class MageBeamTracks {
     }
 
     private static int beamColor() {
+        int color = AddonOptions.color("beamColor", -1);
+        // The rainbow only replaces the colour, not its opacity.
         return AddonOptions.yes("beamRainbow")
-                ? 0xFF000000 | Color.HSBtoRGB((System.currentTimeMillis() % 3300L) / 3300.0f, 0.8f, 1.0f)
-                : AddonOptions.color("beamColor", -1);
+                ? color & 0xFF000000 | Color.HSBtoRGB((System.currentTimeMillis() % 3300L) / 3300.0f, 0.8f, 1.0f) & 0xFFFFFF
+                : color;
     }
 
     private static final class Beam {

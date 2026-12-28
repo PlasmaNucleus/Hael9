@@ -15,9 +15,8 @@ public final class TerminalOptions {
     public static final String PADDING = "termPadding";
     public static final String SLOT_STYLE = "termSlotStyle";
     public static final String EMPTY_SLOTS = "termEmptySlots";
-    public static final String BACKGROUND_OPACITY = "termBackgroundOpacity";
 
-    // Colours. AddonOptions treats every key that ends in "Color" as a #RRGGBB value.
+    // Colours. AddonOptions treats every key that ends in "Color" as a colour: #RRGGBB, or #RRGGBBAA with its opacity.
     public static final String PANES = "termPanesColor";
     public static final String COLORS = "termColorsColor";
     public static final String STARTS_WITH = "termStartsWithColor";
@@ -80,11 +79,10 @@ public final class TerminalOptions {
             Map.entry(PADDING, "8"),
             Map.entry(SLOT_STYLE, "0"),
             Map.entry(EMPTY_SLOTS, "true"),
-            Map.entry(BACKGROUND_OPACITY, "85"),
             Map.entry(PANES, "#55FF55"),
             Map.entry(COLORS, "#55FF55"),
             Map.entry(STARTS_WITH, "#55FF55"),
-            Map.entry(BACKGROUND, "#101416"),
+            Map.entry(BACKGROUND, "#101416D8"),
             Map.entry(EDGE, "#4A5557"),
             Map.entry(TITLE, "#E0E3E3"),
             Map.entry(TEXT, "#FFFFFF"),
