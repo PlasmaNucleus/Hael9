@@ -2,6 +2,7 @@ package dev.clientnicks;
 
 import java.awt.Color;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -23,12 +24,14 @@ final class ColorPicker {
     private static final int BOTTOM = 4;
     private static final int FULL_HEIGHT = TOP + SIZE + GAP + FIELD_HEIGHT + BOTTOM;
     private static final float SLIDE_NANOS = 150_000_000f;
+    private static final long COPIED_NANOS = 1_000_000_000L;
 
     private static final int FIELD = 0xFF1C2123;
     private static final int CHECKER_LIGHT = 0xFF8C9294;
     private static final int CHECKER_DARK = 0xFF50575A;
     private static final int VALID = 0xFF99FFED;
     private static final int INVALID = 0xFFFFBB99;
+    private static final int SELECTION = 0xFF006A6E;
 
     private final String key;
     private boolean open;
@@ -46,6 +49,10 @@ final class ColorPicker {
     private Part held;
     /** The hex code being typed, or null. */
     private String draft;
+    /** Whether the whole code is selected, so that it can be copied and the next key replaces it. */
+    private boolean selected;
+    /** When the code was last copied, or 0 once something else was typed. */
+    private long copiedAt;
 
     // Where the picker was last drawn.
     private int left;
@@ -173,11 +180,15 @@ final class ColorPicker {
 
         g.fill(x + 1, fieldY(), x + w - 1, fieldY() + FIELD_HEIGHT, FIELD);
         outline(g, x + 1, fieldY(), w - 2, FIELD_HEIGHT, draft != null ? MenuCard.ACCENT : MenuCard.OUTLINE);
-        String code = draft != null ? draft + "_" : String.format(Locale.ROOT, "#%06X", rgb);
-        int codeColor = draft == null ? MenuCard.TEXT : AddonOptions.isColor(draft) ? VALID : INVALID;
-        g.text(font, code, x + 4, fieldY() + 2, codeColor, false);
-        String opacity = Math.round((argb >>> 24) / 2.55f) + "%";
-        g.text(font, opacity, x + w - 4 - font.width(opacity), fieldY() + 2, MenuCard.TEXT_DIM, false);
+        boolean copied = copiedAt != 0 && System.nanoTime() - copiedAt < COPIED_NANOS;
+        String shown = draft == null ? code() : selected ? draft : draft + "_";
+        int codeColor = draft == null || selected ? MenuCard.TEXT : AddonOptions.isColor(draft) ? VALID : INVALID;
+        if (draft != null && selected) {
+            g.fill(x + 3, fieldY() + 1, x + 4 + font.width(shown), fieldY() + FIELD_HEIGHT - 1, SELECTION);
+        }
+        g.text(font, shown, x + 4, fieldY() + 2, codeColor, false);
+        String opacity = copied ? "Copied" : Math.round((argb >>> 24) / 2.55f) + "%";
+        g.text(font, opacity, x + w - 4 - font.width(opacity), fieldY() + 2, copied ? VALID : MenuCard.TEXT_DIM, false);
     }
 
     private static void marker(GuiGraphicsExtractor g, int x, int y, float at) {
@@ -232,43 +243,80 @@ final class ColorPicker {
 
     // ---- Typing a hex code ---------------------------------------------------------------
 
+    /** The colour's code without its opacity, which is shown beside it. */
+    private String code() {
+        return String.format(Locale.ROOT, "#%06X", argb & 0xFFFFFF);
+    }
+
     boolean onField(double x, double y) {
         return x >= left && x < left + width && y >= fieldY() && y < fieldY() + FIELD_HEIGHT;
     }
 
+    /** Selects the whole code, so that it can be copied, and typing replaces it. */
     void beginTyping() {
+        draft = code();
+        selected = true;
+    }
+
+    /** Empties the field when everything in it is selected. Returns whether it did. */
+    private boolean replaceSelection() {
+        if (!selected) {
+            return false;
+        }
+        selected = false;
         draft = "#";
+        return true;
     }
 
     void type(int codepoint) {
-        if (Character.digit(codepoint, 16) >= 0 && codepoint < 128 && draft.length() < 9) {
+        copiedAt = 0;
+        boolean digit = codepoint < 128 && Character.digit(codepoint, 16) >= 0;
+        if (digit || codepoint == '#') {
+            replaceSelection();
+        }
+        if (digit && draft.length() < 9) {
             draft += Character.toString(Character.toUpperCase(codepoint));
         }
     }
 
     void backspace() {
-        if (draft.length() > 1) {
+        if (!replaceSelection() && draft.length() > 1) {
             draft = draft.substring(0, draft.length() - 1);
         }
     }
 
     void clear() {
+        selected = false;
         draft = "#";
     }
 
+    void selectAll() {
+        selected = true;
+    }
+
+    /** Copies the code in the field, or the colour's own code while the typed one is not complete. */
+    void copy() {
+        Minecraft.getInstance().keyboardHandler.setClipboard(AddonOptions.isColor(draft) ? draft : code());
+        copiedAt = System.nanoTime();
+    }
+
     void paste() {
+        copiedAt = 0;
         String digits = HexPaste.read();
         if (digits != null) {
+            selected = false;
             draft = "#" + digits;
         }
     }
 
     /** Ends typing. A six-digit code keeps the opacity, and the last two of eight digits set it. */
     void finishTyping(boolean save) {
-        if (save && AddonOptions.isColor(draft)) {
+        if (save && AddonOptions.isColor(draft) && !draft.equals(code())) {
             read(AddonOptions.parseColor(draft, argb));
             AddonOptions.setColor(key, argb);
         }
         draft = null;
+        selected = false;
+        copiedAt = 0;
     }
 }

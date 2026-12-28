@@ -528,6 +528,9 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             picker.draw(g, font, x, y, w);
             g.disableScissor();
             hits.add(new Hit(x, from, w, to - from, () -> pressPicker(picker), null));
+            if (picker != typedPicker && hovered(x, from, w, to - from) && picker.onField(hoverX, hoverY)) {
+                tooltip = "Click to select the code. Ctrl+C copies it, and typing or Ctrl+V replaces it.";
+            }
         }
         return end;
     }
@@ -737,7 +740,11 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         }
         if (typedPicker != null) {
             int key = event.shortcutKey();
-            if (event.isPaste()) {
+            if (event.isCopy()) {
+                typedPicker.copy();
+            } else if (event.isSelectAll()) {
+                typedPicker.selectAll();
+            } else if (event.isPaste()) {
                 typedPicker.paste();
             } else if (UiTextInput.escape(key)) {
                 finishTyping(false);
