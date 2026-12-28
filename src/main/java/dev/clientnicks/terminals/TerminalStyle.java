@@ -9,8 +9,6 @@ final class TerminalStyle {
     record Mark(int color, String text) {
     }
 
-    private static final int HEADER_ALPHA = MenuCard.SURFACE >>> 24;
-    private static final int BODY_ALPHA = MenuCard.BODY >>> 24;
     private static final int DARK_TEXT = 0xFF101416;
     private static final int LIGHT_TEXT = 0xFFFFFFFF;
 
@@ -51,8 +49,7 @@ final class TerminalStyle {
 
     TerminalStyle() {
         body = color(TerminalOptions.BACKGROUND);
-        // At the normal opacity this is exactly the Leap Menu's card, whose header is a little more solid than its body.
-        surface = Math.min(0xFF, Math.round((body >>> 24) * HEADER_ALPHA / (float) BODY_ALPHA)) << 24 | body & 0xFFFFFF;
+        surface = MenuCard.surface(body);
     }
 
     private static int color(String key) {

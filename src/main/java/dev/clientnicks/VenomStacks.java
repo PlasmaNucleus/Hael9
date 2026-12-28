@@ -31,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
 public final class VenomStacks {
     public static final String FEATURE = "venomStacks";
     private static final int MAX = 40;
-    private static final String STARTED = "[BOSS] Storm: Pathetic Maxor, just like expected.";
-    private static final String ENDED = "[BOSS] Storm: I should have known that I stood no chance.";
+    static final String STARTED = "[BOSS] Storm: Pathetic Maxor, just like expected.";
+    static final String ENDED = "[BOSS] Storm: I should have known that I stood no chance.";
     /** How long the counter stays after Storm's last message. */
     private static final int HIDE_TICKS = 40;
     /** How long after a click its hit can still be heard: the ping plus the server's own delay. */

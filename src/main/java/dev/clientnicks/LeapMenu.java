@@ -51,9 +51,7 @@ public final class LeapMenu {
     private static final int CARD_WIDTH = 200;
     private static final int HEADER = MenuCard.HEADER;
     private static final int BODY = 46;
-    private static final int FOOTER = MenuCard.FOOTER;
     private static final int FACE = 32;
-    private static final int RADIUS = MenuCard.RADIUS;
     private static final int PADDING = MenuCard.PADDING;
     /** Distance from the screen centre to the nearest button edge. */
     private static final int CENTER_GAP = 12;
@@ -71,6 +69,10 @@ public final class LeapMenu {
     /** A dungeon tab entry: "[312] [MVP+] Name ♲ (Mage L)", "(DEAD)" or "(EMPTY)". */
     private static final Pattern TAB_ENTRY =
             Pattern.compile("^\\[\\d+] (?:\\[[^\\]]+] )*(\\w{1,16})\\b.*?\\((\\w+)(?: [IVXLC]+)?\\)$");
+    /** Hypixel's answer to a leap that worked. */
+    private static final Pattern LEAPED = Pattern.compile("^You have teleported to (\\w{1,16})!$");
+    /** How long after a click its leap can still be confirmed. */
+    private static final long LEAP_NANOS = 5_000_000_000L;
     private static final Pattern WORD = Pattern.compile("\\w{1,16}");
 
     /** Class remembered per player (lower-case name), since a dead player's entry shows "(DEAD)" instead. */
@@ -79,6 +81,9 @@ public final class LeapMenu {
     private static final float[] HOVER_PROGRESS = new float[SLOTS];
     private static Object animatedScreen;
     private static long lastFrame;
+    /** Who was last clicked, until the server confirms the leap, and when that was. */
+    private static String leapingTo;
+    private static long leapedAt;
     private static int capturing = -1;
     private static int hovered = -1;
 
@@ -261,24 +266,36 @@ public final class LeapMenu {
 
     // ---- Layout -------------------------------------------------------------------------
 
-    /** A button's size in GUI pixels: its width, the height of its middle part, and the face size. */
-    private record Layout(int width, int body, int face) {
+    /** A button's size in GUI pixels: its width, the height of its middle part and footer, its corner radius, and the face size. */
+    private record Layout(int width, int body, int footer, int radius, int face) {
         int height() {
-            return HEADER + body + FOOTER;
+            return HEADER + body + footer;
         }
     }
 
-    /** The button size from the Size setting, shrunk if needed so four buttons fit on screen. */
+    /** How round the corners are, in GUI pixels. */
+    private static int radius() {
+        return AddonOptions.num("leapSmoothness", MenuCard.RADIUS, 0, 15);
+    }
+
+    private static int boxColor() {
+        return AddonOptions.color("leapBoxColor", MenuCard.BODY);
+    }
+
+    /** The button size from the Menu Scale setting, shrunk if needed so four buttons fit on screen. */
     private static Layout layout(int screenWidth, int screenHeight) {
         float size = AddonOptions.num("leapScale", 100, 50, 200) / 100f;
         int width = Math.round(CARD_WIDTH * size);
+        int radius = radius();
+        // Tall enough for the whole curve of its corners.
+        int footer = Math.max(MenuCard.FOOTER, radius);
         int body = Math.max(26, Math.round(BODY * size));
         int maxWidth = screenWidth / 2 - CENTER_GAP - SCREEN_MARGIN;
-        int maxBody = screenHeight / 2 - CENTER_GAP - SCREEN_MARGIN - HEADER - FOOTER;
+        int maxBody = screenHeight / 2 - CENTER_GAP - SCREEN_MARGIN - HEADER - footer;
         width = Math.max(60, Math.min(width, maxWidth));
         body = Math.max(18, Math.min(body, maxBody));
         int face = Math.max(8, Math.min(body - 10, Math.round(FACE * size)));
-        return new Layout(width, body, face);
+        return new Layout(width, body, footer, radius, face);
     }
 
     /** The quarter of the screen under a point: 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
@@ -359,7 +376,7 @@ public final class LeapMenu {
         int x1 = x0 + w;
         int y1 = y0 + layout.height();
         int bodyTop = (y0 + HEADER) * scale;
-        int bodyBottom = (y1 - FOOTER) * scale;
+        int bodyBottom = (y1 - layout.footer()) * scale;
 
         // The button, in real pixels. It grows away from the screen centre while hovered.
         int grow = Math.round(hover * HOVER_GROW * scale);
@@ -368,10 +385,13 @@ public final class LeapMenu {
         int py0 = y0 * scale - (top ? grow : 0);
         int py1 = y1 * scale + (top ? 0 : grow);
         // The edge is an animated rainbow with Chroma Edge, otherwise grey turning cyan on hover.
-        MenuCard.Look look = MenuCard.look(AddonOptions.yes(CHROMA_EDGE), PixelShapes.blend(OUTLINE, MenuCard.ACCENT, hover));
+        boolean chroma = AddonOptions.yes(CHROMA_EDGE);
+        int color = boxColor();
+        MenuCard.Look look = new MenuCard.Look(MenuCard.surface(color), color,
+                MenuCard.edge(chroma, PixelShapes.blend(OUTLINE, MenuCard.ACCENT, hover)), chroma);
         PixelShapes.begin(g, scale);
         try {
-            MenuCard.draw(g::fill, new MenuCard.Box(px0, py0, px1, py1, bodyTop, bodyBottom, RADIUS * scale), look, hover, scale);
+            MenuCard.draw(g::fill, new MenuCard.Box(px0, py0, px1, py1, bodyTop, bodyBottom, layout.radius() * scale), look, hover, scale);
         } finally {
             PixelShapes.end(g);
         }
@@ -428,12 +448,13 @@ public final class LeapMenu {
         String text = "No teammates to leap to";
         int w = font.width(text) + 2 * PADDING + 4;
         int h = 22;
+        int radius = radius() * scale;
         int x = centerX - w / 2;
         int y = centerY - h / 2;
         PixelShapes.begin(g, scale);
         try {
-            PixelShapes.fill(g::fill, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, true, true, MenuCard.SURFACE, 1);
-            PixelShapes.outline(g::fill, x * scale, y * scale, (x + w) * scale, (y + h) * scale, RADIUS * scale, scale,
+            PixelShapes.fill(g::fill, x * scale, y * scale, (x + w) * scale, (y + h) * scale, radius, true, true, MenuCard.surface(boxColor()), 1);
+            PixelShapes.outline(g::fill, x * scale, y * scale, (x + w) * scale, (y + h) * scale, radius, scale,
                     position -> OUTLINE, Integer.MAX_VALUE);
         } finally {
             PixelShapes.end(g);
@@ -467,6 +488,24 @@ public final class LeapMenu {
             return;
         }
         mc.gameMode.handleContainerInput(menu.containerId, slot.index, 0, ContainerInput.PICKUP, mc.player);
+        leapingTo = teammate.name();
+        leapedAt = System.nanoTime();
+    }
+
+    /** Announce Leap: tells the party who you leaped to, once Hypixel says that the leap worked. */
+    public static void onChat(Component message) {
+        if (leapingTo == null) {
+            return;
+        }
+        Matcher matcher = LEAPED.matcher(plain(message.getString()));
+        if (!matcher.matches() || !matcher.group(1).equalsIgnoreCase(leapingTo)) {
+            return;
+        }
+        leapingTo = null;
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection != null && System.nanoTime() - leapedAt < LEAP_NANOS && AddonOptions.yes("leapAnnounce")) {
+            connection.sendCommand("pc Leaped To " + matcher.group(1));
+        }
     }
 
     /** Any click on the leap menu leaps to the teammate in that quarter of the screen. */
@@ -506,7 +545,7 @@ public final class LeapMenu {
         return "leapKey" + (slot + 1);
     }
 
-    /** The key code for a slot, or -1 when unbound. */
+    /** The key code for a slot, or -1 when unbound. A slot that was never set has no saved code and uses 1 to 4. */
     public static int boundKey(int slot) {
         return AddonOptions.num(keyOption(slot), InputConstants.KEY_1 + slot, -1, 511);
     }
@@ -558,6 +597,7 @@ public final class LeapMenu {
     /** Forgets remembered classes, for a new dungeon run. */
     public static void reset() {
         KNOWN.clear();
+        leapingTo = null;
         hovered = -1;
         animatedScreen = null;
     }

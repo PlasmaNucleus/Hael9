@@ -1,6 +1,9 @@
 package dev.clientnicks.menu;
 
 import dev.clientnicks.AddonOptions;
+import dev.clientnicks.ChatPeekState;
+import dev.clientnicks.ArchCrit;
+import dev.clientnicks.BoxStyle;
 import dev.clientnicks.ContainerSizes;
 import dev.clientnicks.HellstormTimer;
 import dev.clientnicks.LbTickInput;
@@ -14,6 +17,7 @@ import dev.clientnicks.SlotBinding;
 import dev.clientnicks.VenomStacks;
 import dev.clientnicks.VisualSettings;
 import dev.clientnicks.menu.MenuOption.Button;
+import dev.clientnicks.menu.MenuOption.Choice;
 import dev.clientnicks.menu.MenuOption.ColorBox;
 import dev.clientnicks.menu.MenuOption.Info;
 import dev.clientnicks.menu.MenuOption.Section;
@@ -241,7 +245,12 @@ public final class FeatureRegistry {
                                 LbTickInput::begin)),
                 terminalSolver(screen),
                 MenuFeature.of(MelodyKeys.FEATURE, "Melody Keys", "use buttons 1-3 to click melody terminal buttons."),
-                MenuFeature.of(VenomStacks.FEATURE, "Venom Stacks", "Shows a counter for Venomous stacks onto Storm."));
+                MenuFeature.of(VenomStacks.FEATURE, "Venom Stacks", "Shows a counter for Venomous stacks onto Storm."),
+                MenuFeature.of(ArchCrit.FEATURE, "Arch Crit",
+                        "Highlights Wither Skeletons that are hit when in Phase 1 and 2 of the f7 bossfight.",
+                        new Stepper("Phase", "When to highlight: in P1 (Maxor), P2 (Storm) or Both. Only works as Archer.",
+                                ArchCrit::phaseLabel, ArchCrit::stepPhase),
+                        color(ArchCrit.COLOR, "Color", "The boxes around the hit Wither Skeletons.")));
     }
 
     private static MenuFeature terminalSolver(ScreenActions screen) {
@@ -252,7 +261,6 @@ public final class FeatureRegistry {
                 whole(TerminalOptions.SMOOTHNESS, "Smoothness", "How round the corners of the gui and its buttons are (0 to 15).", 1, 0, 15),
                 whole(TerminalOptions.SIZE, "UI Size %", "Size of the terminal gui (50 to 300). It shrinks by itself when it would not fit your screen.", 10, 50, 300),
                 whole(TerminalOptions.GAP, "Slot Gap", "Space between the solution buttons (0 to 12).", 1, 0, 12),
-                soundButton(TerminalSound.CLICK, "The sound for clicking a correct solution", screen),
                 section("Solution Colors", "Colors of the slots to click in Panes, Starts With and Colors.",
                         color(TerminalOptions.PANES, "Panes", "The panes to click in \"Correct all the panes!\"."),
                         color(TerminalOptions.STARTS_WITH, "Starts With", "The items to click in \"What starts with\"."),
@@ -287,8 +295,9 @@ public final class FeatureRegistry {
                         color(TerminalOptions.TEXT, "Text", "The numbers on solution buttons, when Auto Text Color is off."),
                         whole(TerminalOptions.PADDING, "Padding", "Space between the buttons and the edge (0 to 20).", 1, 0, 20),
                         extended(TerminalOptions.EMPTY_SLOTS, "Empty Slots", "Show a faint square for slots that need no click.")),
-                section("Sounds", "Volume and pitch of the click sound, and a sound for finishing a terminal.",
+                section("Sounds", "The sounds for clicking a correct solution and for finishing a terminal.",
                         extended(TerminalSound.CLICK.onKey, "Click Sound", "Play your click sound instead of Hypixel's. Off keeps Hypixel's sound."),
+                        soundButton(TerminalSound.CLICK, "The sound for clicking a correct solution", screen),
                         whole(TerminalSound.CLICK.volumeKey, "Volume %", "Volume of the click sound (0 to 100).", 5, 0, 100),
                         whole(TerminalSound.CLICK.pitchKey, "Pitch %", "Pitch of the click sound (50 to 200).", 10, 50, 200),
                         extended(TerminalSound.FINISH.onKey, "Finish Sound", "Play a sound when you finish a terminal."),
@@ -333,15 +342,20 @@ public final class FeatureRegistry {
                         extended("leapRainbowCorners", "Chroma Edge",
                                 "Changes the edges of the leap buttons to be polychromatic"),
                         extended("leapShowClass", "Show Class", "Show each teammate's class on their leap button."),
-                        ticks("leapScale", "Size %", 10, 50, 200, 100),
+                        whole("leapSmoothness", "Smoothness", "How round the corners of the leap boxes are (0 to 15).", 1, 0, 15),
+                        color("leapBoxColor", "Color", "The leap boxes."),
+                        whole("leapScale", "Menu Scale", "Size of the leap menu in percent (50 to 200). It stops growing when it would not fit your screen.", 10, 50, 200),
+                        extended("leapAnnounce", "Announce Leap", "Tell your party who you leaped to: /pc Leaped To (name)."),
                         leapKey(0), leapKey(1), leapKey(2), leapKey(3)),
                 MenuFeature.of("starMobHighlight", "Star Mob ESP",
                         "Box star mobs in dungeons.",
                         extended("starStarred", "Starred Mobs", "Highlight starred dungeon mobs."),
-                        extended("starFel", "Fels", "Highlight Fels in dungeons."),
+                        extended("starFel", "Fels", "Highlight starred Fels."),
                         extended("starBat", "Bats", "Highlight dungeon bats."),
                         extended("starMiniboss", "Minibosses",
                                 "Highlight Shadow Assassins, Lost Adventurers, Angry Archaeologists and King Midas."),
+                        new Choice("starStyle", "Style", "How the boxes are drawn: filled, filled with lines on the edges, "
+                                + "or only the lines. Click to pick one.", BoxStyle.labels()),
                         color("starColor", "Color", "The boxes around the mobs.")),
                 MenuFeature.of("roomAlerts", "Room Alerts",
                         "Room clear and secret completion alerts.",
@@ -366,7 +380,9 @@ public final class FeatureRegistry {
                 MenuFeature.of("autoCopyScreenshot", "Copy Screenshot", "Copy captured screenshots to the system clipboard."),
                 MenuFeature.of("peekChat", "Peek Chat", "Allows peeking at chat while holding a keybind.",
                         new Button(() -> "Peek Key: " + (screen.capturingPeekKey() ? "Press a key..." : Hael9Keys.label(Hael9Keys.PEEK_CHAT)),
-                                "Click and press your preferred hold-to-peek key. Also under Options > Controls.", screen::capturePeekKey)),
+                                "Click and press your preferred hold-to-peek key. Also under Options > Controls.", screen::capturePeekKey),
+                        new Stepper("Height", "Height of the chat while peeking, in pixels. A line of chat is 9 pixels high.",
+                                () -> Integer.toString(ChatPeekState.height()), ChatPeekState::stepHeight)),
                 MenuFeature.of("hideFrontView", "Hide Front View",
                         "Cycle between first person and rear third person, skipping front view."),
                 MenuFeature.of("leatherHexTooltip", "Leather Hex Tooltip", "Append a #RRGGBB dye code to dyed leather-armour lore."),
