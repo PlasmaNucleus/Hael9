@@ -34,26 +34,26 @@ public final class StandaloneBoxes {
         stack.popPose();
     }
 
-    /**
-     * Draws a box in a style, visible through walls. The opacity in {@code rgba} counts for all of it: lines
-     * are drawn stronger than that because they are thin, and the middle of a filled outline weaker, so that its lines stand out.
-     */
-    public static void drawBox(LevelRenderContext context, AABB box, float[] rgba, BoxStyle style) {
-        if (style == BoxStyle.FILL) {
-            drawFilledBox(context, box, rgba, true);
-            return;
+    /** Splits a 0xAARRGGBB colour into red, green, blue and opacity, from 0 to 1. */
+    public static float[] rgba(int argb) {
+        return new float[]{(argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f};
+    }
+
+    /** Draws a box in a style, visible through walls. A style only uses the colours of the parts it has. */
+    public static void drawBox(LevelRenderContext context, AABB box, float[] fill, float[] outline, BoxStyle style) {
+        if (style != BoxStyle.OUTLINE) {
+            drawFilledBox(context, box, fill, true);
         }
-        if (rgba[3] == 0.0f) {
-            return;
+        if (style != BoxStyle.FILL) {
+            drawEdges(context, box, outline);
         }
-        if (style == BoxStyle.FILLED_OUTLINE) {
-            drawFilledBox(context, box, new float[]{rgba[0], rgba[1], rgba[2], rgba[3] * 0.5f}, true);
-        }
-        drawEdges(context, box, new float[]{rgba[0], rgba[1], rgba[2], (float) Math.pow(rgba[3], 0.25)});
     }
 
     /** Draws the 12 edges of a box, visible through walls. */
     private static void drawEdges(LevelRenderContext context, AABB box, float[] rgba) {
+        if (rgba[3] == 0.0f) {
+            return;
+        }
         float[] x = {(float) box.minX, (float) box.maxX};
         float[] y = {(float) box.minY, (float) box.maxY};
         float[] z = {(float) box.minZ, (float) box.maxZ};
