@@ -1,6 +1,7 @@
 package dev.clientnicks.menu;
 
 import dev.clientnicks.AddonOptions;
+import dev.clientnicks.BoxStyle;
 import dev.clientnicks.ContainerSizes;
 import dev.clientnicks.HellstormTimer;
 import dev.clientnicks.LbTickInput;
@@ -14,6 +15,7 @@ import dev.clientnicks.SlotBinding;
 import dev.clientnicks.VenomStacks;
 import dev.clientnicks.VisualSettings;
 import dev.clientnicks.menu.MenuOption.Button;
+import dev.clientnicks.menu.MenuOption.Choice;
 import dev.clientnicks.menu.MenuOption.ColorBox;
 import dev.clientnicks.menu.MenuOption.Info;
 import dev.clientnicks.menu.MenuOption.Section;
@@ -338,10 +340,12 @@ public final class FeatureRegistry {
                 MenuFeature.of("starMobHighlight", "Star Mob ESP",
                         "Box star mobs in dungeons.",
                         extended("starStarred", "Starred Mobs", "Highlight starred dungeon mobs."),
-                        extended("starFel", "Fels", "Highlight Fels in dungeons."),
+                        extended("starFel", "Fels", "Highlight starred Fels."),
                         extended("starBat", "Bats", "Highlight dungeon bats."),
                         extended("starMiniboss", "Minibosses",
                                 "Highlight Shadow Assassins, Lost Adventurers, Angry Archaeologists and King Midas."),
+                        new Choice("starStyle", "Style", "How the boxes are drawn: filled, filled with lines on the edges, "
+                                + "or only the lines. Click to pick one.", BoxStyle.labels()),
                         color("starColor", "Color", "The boxes around the mobs.")),
                 MenuFeature.of("roomAlerts", "Room Alerts",
                         "Room clear and secret completion alerts.",

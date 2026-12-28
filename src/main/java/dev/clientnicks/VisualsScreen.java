@@ -83,6 +83,8 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private boolean capturingPeek;
     /** The colour pickers that are open or still sliding shut, by the key of their option. */
     private final Map<String, ColorPicker> pickers = new HashMap<>();
+    /** The lists of values that are open or still sliding shut, by the key of their option. */
+    private final Map<String, ChoiceList> choiceLists = new HashMap<>();
     /** The picker being dragged, and the one whose hex code is being typed. Usually null. */
     private ColorPicker draggedPicker;
     private ColorPicker typedPicker;
@@ -286,7 +288,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             if (option instanceof MenuOption.Section section && expanded.contains(section.id())) {
                 h += optionsHeight(section.options());
             }
-            h += pickerHeight(option);
+            h += pickerHeight(option) + choiceHeight(option);
         }
         return h;
     }
@@ -294,6 +296,11 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private int pickerHeight(MenuOption option) {
         ColorPicker picker = option instanceof MenuOption.ColorBox color ? pickers.get(color.key()) : null;
         return picker == null ? 0 : picker.height();
+    }
+
+    private int choiceHeight(MenuOption option) {
+        ChoiceList list = option instanceof MenuOption.Choice choice ? choiceLists.get(choice.key()) : null;
+        return list == null ? 0 : list.height();
     }
 
     // ---- Drawing -------------------------------------------------------------------------
@@ -374,6 +381,8 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         hits.clear();
         pickers.values().forEach(ColorPicker::advance);
         pickers.values().removeIf(ColorPicker::closed);
+        choiceLists.values().forEach(ChoiceList::advance);
+        choiceLists.values().removeIf(ChoiceList::closed);
         rect(g, 0, 0, width, height, 0x40000000);
         if (dragging >= 0) {
             panels[dragging].x = mouseX - dragOffsetX;
@@ -511,6 +520,9 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             if (option instanceof MenuOption.ColorBox color && pickers.containsKey(color.key())) {
                 y = drawPicker(g, pickers.get(color.key()), x, y, w, top, bottom);
             }
+            if (option instanceof MenuOption.Choice choice && choiceLists.containsKey(choice.key())) {
+                y = drawChoices(g, choice, choiceLists.get(choice.key()), x, y, w, top, bottom);
+            }
         }
         return y;
     }
@@ -532,6 +544,42 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 tooltip = "Click to select the code. Ctrl+C copies it, and typing or Ctrl+V replaces it.";
             }
         }
+        return end;
+    }
+
+    /** Draws the values of an open choice that have slid open and lie inside the panel. Returns where the list ends. */
+    private int drawChoices(GuiGraphicsExtractor g, MenuOption.Choice choice, ChoiceList list, int x, int y, int w, int top, int bottom) {
+        int end = y + list.height();
+        if (list.opening() && end > bottom) {
+            reveal = Math.max(0, Math.min(end - bottom, y - OPTION_HEIGHT - top));
+        }
+        int from = Math.max(y, top);
+        int to = Math.min(end, bottom);
+        if (to <= from) {
+            return end;
+        }
+        String chosen = AddonOptions.get(choice.key());
+        g.enableScissor(x, from, x + w, to);
+        rect(g, x + 1, y, 1, end - y, OUTLINE);
+        int rowY = y;
+        for (String value : choice.values()) {
+            int rowTop = Math.max(rowY, from);
+            int rowHeight = Math.min(rowY + OPTION_HEIGHT, to) - rowTop;
+            if (rowHeight > 0) {
+                boolean on = value.equals(chosen);
+                boolean hover = hovered(x, rowTop, w, rowHeight);
+                if (hover) {
+                    rect(g, x + SECTION_INDENT, rowY, w - SECTION_INDENT, OPTION_HEIGHT, HOVER);
+                }
+                if (on) {
+                    rect(g, x + 1, rowY, 1, OPTION_HEIGHT, ACCENT);
+                }
+                text(g, fit(value, w - SECTION_INDENT - 4), x + SECTION_INDENT + 2, rowY + 2, on ? ACCENT : hover ? TEXT : TEXT_DIM);
+                hits.add(new Hit(x, rowTop, w, rowHeight, () -> AddonOptions.set(choice.key(), value), null));
+            }
+            rowY += OPTION_HEIGHT;
+        }
+        g.disableScissor();
         return end;
     }
 
@@ -608,6 +656,22 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 text(g, fit(info.label(), w - 2), x + 1, y + 2, TEXT_DIM);
                 if (hover) {
                     tooltip = info.help();
+                }
+            }
+            case MenuOption.Choice choice -> {
+                if (hover) {
+                    rect(g, x, y, w, OPTION_HEIGHT, HOVER);
+                }
+                String label = choice.label() + ":";
+                text(g, label, x + 1, y + 2, TEXT_DIM);
+                String value = fit(AddonOptions.get(choice.key()), w - font.width(label) - 8);
+                text(g, value, x + w - 2 - font.width(value), y + 2, TEXT);
+                Runnable slide = () -> choiceLists.computeIfAbsent(choice.key(),
+                        key -> new ChoiceList(choice.values().size() * OPTION_HEIGHT)).toggle();
+                hits.add(new Hit(x, y, w, OPTION_HEIGHT, slide, slide));
+                // An open list would be hidden behind the tooltip.
+                if (hover && !choiceLists.containsKey(choice.key())) {
+                    tooltip = choice.help();
                 }
             }
             case MenuOption.ColorBox color -> {

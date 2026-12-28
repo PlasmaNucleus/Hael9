@@ -1,29 +1,36 @@
 package dev.clientnicks;
 
-import dev.clientnicks.AddonOptions;
-import dev.clientnicks.VisualSettings;
+import java.util.regex.Pattern;
 
+/** Tells the name tags of star mobs apart from everything else that Hypixel writes above mobs. */
 public final class StarMobRules {
+    private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
+    /**
+     * A mob's name tag has a name and then its health, like "✯ Zombie Knight 1.2M❤". Damage numbers are
+     * name tags too, and those of critical hits have stars around them, like "✧12,345✧" and "✯12,345✯".
+     */
+    private static final Pattern MOB_TAG = Pattern.compile("\\p{L}{2,}.*❤");
+    /** The star of a star mob comes before its name. A star after the health is a Shuriken's mark. */
+    private static final Pattern STAR_TAG = Pattern.compile("✯.*" + MOB_TAG.pattern());
+
     private StarMobRules() {
     }
 
-    public static boolean eligible(String string, String string2) {
-        String string3;
-        if (!VisualSettings.get("starMobHighlight")) {
-            return false;
-        }
-        String string4 = string3 = string == null ? "" : string.replaceAll("(?i)\u00a7[0-9a-fk-or]", "");
-        if (AddonOptions.yes("starStarred") && (string3.contains("\u272f") || string3.contains("\u2730") || string3.contains("\u272a") || string3.contains("\u2b50") || string3.contains("\u2605"))) {
-            return true;
-        }
-        if (AddonOptions.yes("starFel") && string3.matches("(?i).*\\bFel\\b.*")) {
-            return true;
-        }
-        return AddonOptions.yes("starBat") && (string2 != null && string2.toLowerCase().contains("bat") || string3.matches("(?i).*\\bBat\\b.*"));
+    static String plain(String name) {
+        return FORMATTING.matcher(name).replaceAll("");
+    }
+
+    /** Whether a name without colour codes is a mob's name tag. */
+    static boolean isMobTag(String plainName) {
+        return MOB_TAG.matcher(plainName).find();
+    }
+
+    /** Whether a name without colour codes is a star mob's name tag. */
+    static boolean isStarTag(String plainName) {
+        return STAR_TAG.matcher(plainName).find();
     }
 
     public static int color() {
         return AddonOptions.color("starColor", -43691);
     }
 }
-
