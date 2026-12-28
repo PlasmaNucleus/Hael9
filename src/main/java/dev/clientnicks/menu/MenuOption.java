@@ -40,6 +40,10 @@ public sealed interface MenuOption {
     record ColorBox(String key, String label, String help) implements MenuOption {
     }
 
+    /** One of a few values, stored in the extended options under {@code key}. Clicking it slides open the list to pick from. */
+    record Choice(String key, String label, String help, List<String> values) implements MenuOption {
+    }
+
     /** A group of options that is folded away until it is clicked. {@code id} is unique in the whole menu. */
     record Section(String id, String label, String help, List<MenuOption> options) implements MenuOption {
     }
