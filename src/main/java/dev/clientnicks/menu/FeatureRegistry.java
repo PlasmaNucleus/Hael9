@@ -14,7 +14,7 @@ import dev.clientnicks.SlotBinding;
 import dev.clientnicks.VenomStacks;
 import dev.clientnicks.VisualSettings;
 import dev.clientnicks.menu.MenuOption.Button;
-import dev.clientnicks.menu.MenuOption.HexColor;
+import dev.clientnicks.menu.MenuOption.ColorBox;
 import dev.clientnicks.menu.MenuOption.Info;
 import dev.clientnicks.menu.MenuOption.Section;
 import dev.clientnicks.menu.MenuOption.Stepper;
@@ -163,7 +163,7 @@ public final class FeatureRegistry {
                         "Hide the enchanted shimmer on items."),
                 MenuFeature.of("pearlTrajectory", "Epearl Trajectory",
                         "Show where a thrown ender pearl will fly and land while holding one.",
-                        new HexColor("pearlColor", "Hex Color", "Enter a hex color such as #FF5555, then press Enter.")));
+                        color("pearlColor", "Color", "The line and the box where the pearl lands.")));
     }
 
     private static List<MenuFeature> skyblock(ScreenActions screen) {
@@ -205,8 +205,8 @@ public final class FeatureRegistry {
                         extended("slotHoverOnly", "Hover Only", "Show a pair when hovering either linked slot."),
                         extended("slotDrawBorders", "Draw Borders", "Draw borders around linked slots."),
                         extended("slotDrawLines", "Draw Lines", "Draw a line between linked slots."),
-                        new HexColor("slotBorderColor", "Border Color", "Enter a hex color such as #FF5555, then press Enter."),
-                        new HexColor("slotLineColor", "Line Color", "Enter a hex color such as #FF5555, then press Enter.")),
+                        color("slotBorderColor", "Border Color", "The borders around linked slots."),
+                        color("slotLineColor", "Line Color", "The line between linked slots.")),
                 MenuFeature.of("legacyAxes", "Legacy Axes",
                         "Convert certain items back to their original axe textures.",
                         extended("legacyRagAxe", "Rag Axe", "Show Ragnarok as a golden axe."),
@@ -255,7 +255,7 @@ public final class FeatureRegistry {
                 soundButton(TerminalSound.CLICK, "The sound for clicking a correct solution", screen),
                 section("Solution Colors", "Colors of the slots to click in Panes, Starts With and Colors.",
                         color(TerminalOptions.PANES, "Panes", "The panes to click in \"Correct all the panes!\"."),
-                        color(TerminalOptions.STARTS_WITH, "Starts", "The items to click in \"What starts with\"."),
+                        color(TerminalOptions.STARTS_WITH, "Starts With", "The items to click in \"What starts with\"."),
                         color(TerminalOptions.COLORS, "Colors", "The items to click in \"Select all the items\".")),
                 section("Numbers", "Colors for \"Click in order!\". They move along: after a correct click the 2nd number gets the 1st color, and so on.",
                         color(TerminalOptions.NUMBER_1, "1st", "The number to click now."),
@@ -280,8 +280,7 @@ public final class FeatureRegistry {
                         whole(TerminalOptions.MELODY_SIZE, "Size %", "Size of the gui for Melody (50 to 300).", 10, 50, 300)),
                 section("Gui Style", "Colors and shape of the terminal gui.",
                         new Stepper("Style", "How solution buttons are drawn.", () -> SlotStyle.chosen().label, SlotStyle::step),
-                        color(TerminalOptions.BACKGROUND, "Back", "The background."),
-                        whole(TerminalOptions.BACKGROUND_OPACITY, "Opacity %", "How solid the background is (0 to 100).", 5, 0, 100),
+                        color(TerminalOptions.BACKGROUND, "Background", "The background."),
                         color(TerminalOptions.EDGE, "Edge", "The edge, when Chroma Edge is off."),
                         color(TerminalOptions.TITLE, "Title", "The name of the terminal, when Show Name is on."),
                         extended(TerminalOptions.AUTO_TEXT, "Auto Text Color", "Write dark numbers on bright buttons and white ones on dark buttons."),
@@ -317,8 +316,8 @@ public final class FeatureRegistry {
         return new Section(TerminalSolver.FEATURE + "." + label, label, help, List.of(options));
     }
 
-    private static HexColor color(String key, String label, String help) {
-        return new HexColor(key, label, help + " Enter a hex color such as #FF5555, then press Enter.");
+    private static ColorBox color(String key, String label, String help) {
+        return new ColorBox(key, label, help + " Click to pick the color and its opacity.");
     }
 
     /** A button that shows the chosen sound and opens the list of sounds. */
@@ -343,13 +342,7 @@ public final class FeatureRegistry {
                         extended("starBat", "Bats", "Highlight dungeon bats."),
                         extended("starMiniboss", "Minibosses",
                                 "Highlight Shadow Assassins, Lost Adventurers, Angry Archaeologists and King Midas."),
-                        new Stepper("Opacity", "Box opacity (0 to 1).",
-                                () -> String.format(Locale.ROOT, "%.2f", AddonOptions.decimal("starOpacity", 0.25)),
-                                d -> {
-                                    long steps = Math.round(AddonOptions.decimal("starOpacity", 0.25) * 20) + d;
-                                    AddonOptions.set("starOpacity", String.format(Locale.ROOT, "%.2f", Math.clamp(steps, 0, 20) / 20.0));
-                                }),
-                        new HexColor("starColor", "Hex Color", "Enter a hex color such as #FF5555, then press Enter.")),
+                        color("starColor", "Color", "The boxes around the mobs.")),
                 MenuFeature.of("roomAlerts", "Room Alerts",
                         "Room clear and secret completion alerts.",
                         extended("alertClear", "Cleared", "Show a white check when a dungeon room is cleared."),
@@ -361,7 +354,7 @@ public final class FeatureRegistry {
                         extended("beamHideSheep", "Hide Mage Sheep", "Hide the Mage Sheep entity client-side."),
                         ticks("beamWidth", "Width", 1, 1, 10, 3),
                         ticks("beamDuration", "Duration", 5, 1, 1200, 50),
-                        new HexColor("beamColor", "Hex Color", "Enter a hex color such as #FF5555, then press Enter.")));
+                        color("beamColor", "Color", "The beam. Its opacity also counts for the polychromatic beam.")));
     }
 
     private static List<MenuFeature> misc(ScreenActions screen) {
@@ -383,7 +376,7 @@ public final class FeatureRegistry {
                         "Search item names and optionally lore while an inventory is open.",
                         extended("invLore", "Search item lore", "Include item lore when searching the inventory."),
                         extended("invMath", "Enable calculator", "Allow calculations in the inventory search bar."),
-                        new HexColor("invColor", "Hex Color", "Enter a hex color such as #FF5555, then press Enter.")),
+                        color("invColor", "Color", "The highlight on items that match your search.")),
                 MenuFeature.of("timeChanger", "Time Changer", "Freeze the visual world time locally.",
                         new Stepper("Time", "Visual time of day, in half-hour steps.",
                                 () -> {

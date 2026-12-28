@@ -170,7 +170,7 @@ public final class InventorySearch {
                     int n5 = n2 + InventorySearch.getFieldInt(t, "x");
                     int n6 = n3 + InventorySearch.getFieldInt(t, "y");
                     int n7 = AddonOptions.color("invColor", -10307362);
-                    method2.invoke(object2, n5, n6, n5 + 16, n6 + 16, 0x66000000 | n7 & 0xFFFFFF);
+                    method2.invoke(object2, n5, n6, n5 + 16, n6 + 16, n7);
                     continue;
                 }
                 break;

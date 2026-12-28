@@ -7,9 +7,11 @@ import dev.clientnicks.terminals.SoundPickerScreen;
 import dev.clientnicks.terminals.TerminalSimMenu;
 import dev.clientnicks.terminals.TerminalSound;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -62,8 +64,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private static final int TEXT_DIM = 0xFFA9B4B5;
     private static final int OUTLINE = 0xFF4A5557;
     private static final int SHADOW = 0x18000000;
-    private static final int HEX_VALID = 0xFF99FFED;
-    private static final int HEX_INVALID = 0xFFFFBB99;
+    private static final int SWATCH = 8;
 
     private final List<FeatureRegistry.Column> columns = FeatureRegistry.columns(this);
     private final Panel[] panels = new Panel[columns.size()];
@@ -80,9 +81,15 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     private int dragOffsetX;
     private int dragOffsetY;
     private boolean capturingPeek;
-    /** The extended-option key of the hex colour being typed, or null. */
-    private String colorKey;
-    private String colorDraft = "";
+    /** The colour pickers that are open or still sliding shut, by the key of their option. */
+    private final Map<String, ColorPicker> pickers = new HashMap<>();
+    /** The picker being dragged, and the one whose hex code is being typed. Usually null. */
+    private ColorPicker draggedPicker;
+    private ColorPicker typedPicker;
+    /** How far to scroll the panel being drawn, so that a picker that slides open can be seen. */
+    private int reveal;
+    private double clickX;
+    private double clickY;
     private boolean loggedRenderError;
     private boolean placedNewPanels;
 
@@ -279,8 +286,14 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             if (option instanceof MenuOption.Section section && expanded.contains(section.id())) {
                 h += optionsHeight(section.options());
             }
+            h += pickerHeight(option);
         }
         return h;
+    }
+
+    private int pickerHeight(MenuOption option) {
+        ColorPicker picker = option instanceof MenuOption.ColorBox color ? pickers.get(color.key()) : null;
+        return picker == null ? 0 : picker.height();
     }
 
     // ---- Drawing -------------------------------------------------------------------------
@@ -359,6 +372,8 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         hoverY = mouseY;
         tooltip = null;
         hits.clear();
+        pickers.values().forEach(ColorPicker::advance);
+        pickers.values().removeIf(ColorPicker::closed);
         rect(g, 0, 0, width, height, 0x40000000);
         if (dragging >= 0) {
             panels[dragging].x = mouseX - dragOffsetX;
@@ -412,9 +427,11 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         if (body > 0) {
             rect(g, x, bodyTop, w, body, BODY);
             int rowY = bodyTop - panel.scroll;
+            reveal = 0;
             for (MenuFeature feature : shown) {
                 rowY = drawFeature(g, feature, x, rowY, w, bodyTop, bodyTop + body);
             }
+            panel.scroll += reveal;
             if (panel.scrollMax > 0) {
                 int thumb = Math.max(8, body * body / content);
                 int thumbY = bodyTop + (body - thumb) * panel.scroll / panel.scrollMax;
@@ -491,8 +508,28 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                 int lineTop = Math.max(start, top);
                 rect(g, x + 1, lineTop, 1, Math.min(y, bottom) - lineTop, OUTLINE);
             }
+            if (option instanceof MenuOption.ColorBox color && pickers.containsKey(color.key())) {
+                y = drawPicker(g, pickers.get(color.key()), x, y, w, top, bottom);
+            }
         }
         return y;
+    }
+
+    /** Draws the part of a picker that has slid open and lies inside the panel. Returns where it ends. */
+    private int drawPicker(GuiGraphicsExtractor g, ColorPicker picker, int x, int y, int w, int top, int bottom) {
+        int end = y + picker.height();
+        if (picker.opening() && end > bottom) {
+            reveal = Math.max(0, Math.min(end - bottom, y - OPTION_HEIGHT - top));
+        }
+        int from = Math.max(y, top);
+        int to = Math.min(end, bottom);
+        if (to > from) {
+            g.enableScissor(x, from, x + w, to);
+            picker.draw(g, font, x, y, w);
+            g.disableScissor();
+            hits.add(new Hit(x, from, w, to - from, () -> pressPicker(picker), null));
+        }
+        return end;
     }
 
     private void toggleExpanded(String id) {
@@ -570,21 +607,17 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
                     tooltip = info.help();
                 }
             }
-            case MenuOption.HexColor color -> {
-                boolean editing = color.key().equals(colorKey);
-                String value = editing ? colorDraft + "_" : AddonOptions.get(color.key());
-                int valueColor = editing ? (AddonOptions.valid(color.key(), colorDraft) ? HEX_VALID : HEX_INVALID) : TEXT;
+            case MenuOption.ColorBox color -> {
                 if (hover) {
                     rect(g, x, y, w, OPTION_HEIGHT, HOVER);
                 }
-                int swatch = 0xFF000000 | AddonOptions.color(color.key(), 0xFFFFFFFF);
-                rect(g, x + 1, y + 2, 7, 7, swatch);
-                outline(g, x + 1, y + 2, 7, 7, OUTLINE);
-                int valueX = x + w - 1 - font.width(value);
-                text(g, fit(color.label(), valueX - x - 16), x + 12, y + 2, TEXT_DIM);
-                text(g, value, valueX, y + 2, valueColor);
-                hits.add(new Hit(x, y, w, OPTION_HEIGHT, () -> beginColorEdit(color.key()), null));
-                if (hover) {
+                int swatchX = x + w - SWATCH - 2;
+                text(g, fit(color.label(), swatchX - x - 8) + ":", x + 1, y + 2, TEXT_DIM);
+                ColorPicker.swatch(g, swatchX, y + 2, SWATCH, AddonOptions.color(color.key(), 0xFFFFFFFF));
+                hits.add(new Hit(x, y, w, OPTION_HEIGHT,
+                        () -> pickers.computeIfAbsent(color.key(), ColorPicker::new).toggle(), null));
+                // An open picker would be hidden behind the tooltip.
+                if (hover && !pickers.containsKey(color.key())) {
                     tooltip = color.help();
                 }
             }
@@ -615,7 +648,7 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     }
 
     private void drawTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        if (tooltip == null || tooltip.isEmpty() || dragging >= 0) {
+        if (tooltip == null || tooltip.isEmpty() || dragging >= 0 || draggedPicker != null) {
             return;
         }
         int maxWidth = Math.min(width - 12, Math.max(100, Math.min(220, font.width(tooltip) + 12)));
@@ -656,38 +689,32 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         return Math.max(min, Math.min(max, value));
     }
 
-    // ---- Typed values --------------------------------------------------------------------
+    // ---- Colour pickers ------------------------------------------------------------------
 
-    private void beginColorEdit(String key) {
-        colorKey = key;
-        colorDraft = "";
-        search.setFocused(false);
-        UiTextInput.focus(this, true);
+    private void pressPicker(ColorPicker picker) {
+        if (picker.press(clickX, clickY)) {
+            draggedPicker = picker;
+        } else if (picker.onField(clickX, clickY)) {
+            typedPicker = picker;
+            picker.beginTyping();
+            search.setFocused(false);
+            UiTextInput.focus(this, true);
+        }
     }
 
-    /** Ends hex typing, saving the draft when it is a valid colour. */
-    private void finishColorEdit(boolean save) {
-        if (colorKey == null) {
-            return;
+    private void releasePicker() {
+        if (draggedPicker != null) {
+            draggedPicker.release();
+            draggedPicker = null;
         }
-        if (save && AddonOptions.valid(colorKey, colorDraft)) {
-            AddonOptions.set(colorKey, colorDraft);
-        }
-        colorKey = null;
-        colorDraft = "";
-        UiTextInput.focus(this, false);
     }
 
-    private void typeColor(int codepoint) {
-        if (codepoint == '#') {
-            colorDraft = "#";
-        } else if (Character.digit(codepoint, 16) >= 0) {
-            if (colorDraft.isEmpty()) {
-                colorDraft = "#";
-            }
-            if (colorDraft.length() < 7) {
-                colorDraft += Character.toString(Character.toUpperCase(codepoint));
-            }
+    /** Ends typing a hex code, keeping it when it is a valid colour. */
+    private void finishTyping(boolean save) {
+        if (typedPicker != null) {
+            typedPicker.finishTyping(save);
+            typedPicker = null;
+            UiTextInput.focus(this, false);
         }
     }
 
@@ -708,21 +735,18 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         if (LbTickInput.isEditing()) {
             return LbTickInput.key(event.shortcutKey());
         }
-        if (colorKey != null) {
+        if (typedPicker != null) {
             int key = event.shortcutKey();
             if (event.isPaste()) {
-                String digits = HexPaste.read();
-                if (digits != null) {
-                    colorDraft = "#" + digits;
-                }
+                typedPicker.paste();
             } else if (UiTextInput.escape(key)) {
-                finishColorEdit(false);
+                finishTyping(false);
             } else if (UiTextInput.enter(key)) {
-                finishColorEdit(true);
+                finishTyping(true);
             } else if (UiTextInput.delete(key)) {
-                colorDraft = "";
-            } else if (UiTextInput.backspace(key) && !colorDraft.isEmpty()) {
-                colorDraft = colorDraft.substring(0, colorDraft.length() - 1);
+                typedPicker.clear();
+            } else if (UiTextInput.backspace(key)) {
+                typedPicker.backspace();
             }
             return true;
         }
@@ -744,8 +768,8 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
             LbTickInput.character(event.codepoint());
             return true;
         }
-        if (colorKey != null) {
-            typeColor(event.codepoint());
+        if (typedPicker != null) {
+            typedPicker.type(event.codepoint());
             return true;
         }
         if (search.isFocused() && search.charTyped(event)) {
@@ -762,9 +786,11 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         }
         LbTickInput.cancel();
         LeapMenu.cancelCapture();
-        finishColorEdit(true);
+        finishTyping(true);
         double x = event.x();
         double y = event.y();
+        clickX = x;
+        clickY = y;
         boolean onSearch = x >= searchX() && x < searchX() + SEARCH_WIDTH && y >= searchY() && y < searchY() + SEARCH_HEIGHT;
         search.setFocused(onSearch);
         if (onSearch) {
@@ -794,7 +820,20 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggedPicker != null) {
+            draggedPicker.drag(event.x(), event.y());
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggedPicker != null && event.button() == LEFT_BUTTON) {
+            releasePicker();
+            return true;
+        }
         if (dragging >= 0) {
             dragging = -1;
             saveLayout();
@@ -821,7 +860,8 @@ public final class VisualsScreen extends Screen implements FeatureRegistry.Scree
         LbTickInput.cancel();
         SlotBinding.cancelCapture();
         LeapMenu.cancelCapture();
-        finishColorEdit(false);
+        finishTyping(false);
+        releasePicker();
         if (dragging >= 0) {
             dragging = -1;
             saveLayout();

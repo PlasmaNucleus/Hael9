@@ -64,6 +64,7 @@ public final class PearlTrajectory {
         }
 
         int rgb = AddonOptions.color("pearlColor", 0xFFB266FF);
+        float a = (rgb >>> 24) / 255.0f;
         float r = (rgb >> 16 & 0xFF) / 255.0f;
         float g = (rgb >> 8 & 0xFF) / 255.0f;
         float b = (rgb & 0xFF) / 255.0f;
@@ -74,13 +75,13 @@ public final class PearlTrajectory {
             double fade = Math.max(0.0, 1.0 - (double) i / HAND_BLEND_TICKS);
             drawn.add(path.points.get(i).add(offset.scale(fade)));
         }
-        StandaloneBoxes.drawPath(context, drawn, new float[]{r, g, b, 1.0f}, 2.0f);
+        StandaloneBoxes.drawPath(context, drawn, new float[]{r, g, b, a}, 2.0f);
 
         if (path.landed) {
             Vec3 end = path.points.get(path.points.size() - 1);
             AABB marker = new AABB(end.x - MARKER, end.y - MARKER, end.z - MARKER,
                     end.x + MARKER, end.y + MARKER, end.z + MARKER);
-            StandaloneBoxes.drawFilledBox(context, marker, new float[]{r, g, b, 0.45f}, true);
+            StandaloneBoxes.drawFilledBox(context, marker, new float[]{r, g, b, 0.45f * a}, true);
         }
     }
 

@@ -51,7 +51,7 @@ public final class TerminalSimMenu extends CardScreen {
     /** The card looks the way the player has set terminals to look. */
     @Override
     protected MenuCard.Look look() {
-        return MenuCard.look(AddonOptions.yes(TerminalOptions.CHROMA_EDGE), 0xFF000000 | AddonOptions.color(TerminalOptions.EDGE, MenuCard.OUTLINE));
+        return MenuCard.look(AddonOptions.yes(TerminalOptions.CHROMA_EDGE), AddonOptions.color(TerminalOptions.EDGE, MenuCard.OUTLINE));
     }
 
     private void open(TerminalType type) {

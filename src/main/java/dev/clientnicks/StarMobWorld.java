@@ -67,7 +67,7 @@ public final class StarMobWorld {
     }
 
     public static void render(LevelRenderContext context) {
-        if (!VisualSettings.get("starMobHighlight") || opacity() == 0 || !SkyblockContext.isDungeon()) {
+        if (!VisualSettings.get("starMobHighlight") || StarMobRules.color() >>> 24 == 0 || !SkyblockContext.isDungeon()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -78,7 +78,7 @@ public final class StarMobWorld {
             return;
         }
         int rgb = StarMobRules.color();
-        float[] rgba = {(rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, (float) opacity()};
+        float[] rgba = {(rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, (rgb >>> 24) / 255f};
         for (Tracked mob : collect(level, player)) {
             if (enabled(mob) && valid(mob.entity(), player)) {
                 StandaloneBoxes.drawFilledBox(context, mob.entity().getBoundingBox().inflate(0.04), rgba, true);
@@ -241,10 +241,5 @@ public final class StarMobWorld {
             return AddonOptions.yes("starBat");
         }
         return (f & STAR) != 0 && AddonOptions.yes("starStarred");
-    }
-
-    private static double opacity() {
-        double value = AddonOptions.decimal("starOpacity", 0.25);
-        return Double.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.25;
     }
 }
