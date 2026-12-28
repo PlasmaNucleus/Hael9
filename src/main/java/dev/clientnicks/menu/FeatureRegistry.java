@@ -356,7 +356,8 @@ public final class FeatureRegistry {
                                 "Highlight Shadow Assassins, Lost Adventurers, Angry Archaeologists and King Midas."),
                         new Choice("starStyle", "Style", "How the boxes are drawn: filled, filled with lines on the edges, "
                                 + "or only the lines. Click to pick one.", BoxStyle.labels()),
-                        color("starColor", "Color", "The boxes around the mobs.")),
+                        color("starColor", "Fill Color", "The inside of the boxes, for the styles Fill and Filled Outline."),
+                        color("starOutlineColor", "Outline Color", "The lines on the edges of the boxes, for the styles Filled Outline and Outline.")),
                 MenuFeature.of("roomAlerts", "Room Alerts",
                         "Room clear and secret completion alerts.",
                         extended("alertClear", "Cleared", "Show a white check when a dungeon room is cleared."),

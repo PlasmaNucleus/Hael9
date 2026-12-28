@@ -30,7 +30,13 @@ public final class StarMobRules {
         return STAR_TAG.matcher(plainName).find();
     }
 
-    public static int color() {
-        return AddonOptions.color("starColor", -43691);
+    /** The colour of the inside of the boxes. */
+    static int fillColor() {
+        return AddonOptions.color("starColor", 0x40FF5555);
+    }
+
+    /** The colour of the lines on the edges of the boxes. */
+    static int outlineColor() {
+        return AddonOptions.color("starOutlineColor", 0xFFFF5555);
     }
 }

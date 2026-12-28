@@ -21,6 +21,8 @@ public final class AddonOptions {
         loaded = true;
         PROPS.putAll(Hael9Config.section(Hael9Config.EXTENDED));
         moveOpacity("starOpacity", "starColor", 1);
+        // The outline of star mob boxes used to share the fill's colour.
+        PROPS.putIfAbsent("starOutlineColor", hex(0xFF000000 | parseColor(PROPS.getProperty("starColor"), defaultColor("starColor"))));
         // The background's normal opacity used to be called 85%.
         moveOpacity("termBackgroundOpacity", TerminalOptions.BACKGROUND, (MenuCard.BODY >>> 24) / 255.0 / 85);
     }
@@ -143,7 +145,7 @@ public final class AddonOptions {
 
     static {
         DEFAULTS.putAll(Map.ofEntries(Map.entry("legacyRagAxe", "false"), Map.entry("legacyAots", "false"), Map.entry("legacyDaeAxe", "false"), Map.entry("swordBlockRagnarok", "false"), Map.entry("swordBlockHalberd", "false"), Map.entry("swordBlockDaedalus", "false"), Map.entry("radioHideWeak", "true"), Map.entry("radioHideStrong", "true"), Map.entry("radioHideEnjoyers", "true"), Map.entry("hellstormRainbow", "false"), Map.entry("hellstormDuration", "20"), Map.entry("ragFailAlert", "true"), Map.entry("ragCastAlert", "true"), Map.entry("ragRainbow", "false"), Map.entry("ragSize", "200"), Map.entry("ragStrength", "true"), Map.entry("ragAnnounce", "false"), Map.entry("slotShowBound", "true"), Map.entry("slotHoverOnly", "true"), Map.entry("slotDrawBorders", "true"), Map.entry("slotDrawLines", "true"), Map.entry("slotBorderColor", "#FFAFAF"), Map.entry("slotLineColor", "#FFFFFF"), Map.entry("healthOnlySelf", "false"), Map.entry("healthSelf", "true"), Map.entry("healthOthers", "true"), Map.entry("healthFirstPerson", "false"), Map.entry("starMiniboss", "false"), Map.entry("starColor", "#FF555540"), Map.entry("starStarred", "true"), Map.entry("starFel", "true"), Map.entry("starBat", "true"), Map.entry("alertClear", "true"), Map.entry("alertGreen", "true"), Map.entry("alertDuration", "40"), Map.entry("beamColor", "#FFFFFF"), Map.entry("beamRainbow", "false"), Map.entry("beamHideSheep", "false"), Map.entry("beamWidth", "3"), Map.entry("beamDuration", "50"), Map.entry("invColor", "#55FFFF66"), Map.entry("invLore", "true"), Map.entry("invMath", "true"), Map.entry("timeHour", "12.0"), Map.entry("pearlColor", "#B266FF"), Map.entry("leapRainbowCorners", "false"), Map.entry("leapShowClass", "true"), Map.entry("leapScale", "100"), Map.entry("leapSmoothness", "6"), Map.entry("leapBoxColor", "#101416D8"), Map.entry("leapAnnounce", "false"), Map.entry("leapKey1", ""), Map.entry("leapKey2", ""), Map.entry("leapKey3", ""), Map.entry("leapKey4", ""), Map.entry("peekHeight", "")));
-        DEFAULTS.put("starStyle", BoxStyle.FILL.label);
+        DEFAULTS.putAll(Map.of("starStyle", BoxStyle.FILL.label, "starOutlineColor", "#FF5555FF"));
         PALETTE = new int[]{0, 170, 43520, 43690, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
         DEFAULTS.put("archCritPhase", "Both");
         DEFAULTS.put("archCritColor", "#FF555540");
