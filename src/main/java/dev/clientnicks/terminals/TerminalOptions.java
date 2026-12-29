@@ -14,6 +14,7 @@ public final class TerminalOptions {
     public static final String GAP = "termGap";
     public static final String PADDING = "termPadding";
     public static final String SLOT_STYLE = "termSlotStyle";
+    public static final String HOVER_HIGHLIGHT = "termHoverHighlight";
     public static final String EMPTY_SLOTS = "termEmptySlots";
 
     // Colours. AddonOptions treats every key that ends in "Color" as a colour: #RRGGBB, or #RRGGBBAA with its opacity.
@@ -77,7 +78,8 @@ public final class TerminalOptions {
             Map.entry(SIZE, "100"),
             Map.entry(GAP, "4"),
             Map.entry(PADDING, "8"),
-            Map.entry(SLOT_STYLE, "0"),
+            Map.entry(SLOT_STYLE, SlotStyle.FILLED.label),
+            Map.entry(HOVER_HIGHLIGHT, "true"),
             Map.entry(EMPTY_SLOTS, "true"),
             Map.entry(PANES, "#55FF55"),
             Map.entry(COLORS, "#55FF55"),

@@ -287,7 +287,9 @@ public final class FeatureRegistry {
                         color(TerminalOptions.MELODY_WAIT, "Wait", "The button while the moving pane is somewhere else."),
                         whole(TerminalOptions.MELODY_SIZE, "Size %", "Size of the gui for Melody (50 to 300).", 10, 50, 300)),
                 section("Gui Style", "Colors and shape of the terminal gui.",
-                        new Stepper("Style", "How solution buttons are drawn.", () -> SlotStyle.chosen().label, SlotStyle::step),
+                        new Choice(TerminalOptions.SLOT_STYLE, "Style", "How solution buttons are drawn: filled, only an outline, "
+                                + "or like a raised button. Click to pick one.", SlotStyle.labels()),
+                        extended(TerminalOptions.HOVER_HIGHLIGHT, "Hover Highlight", "Brighten the button under your mouse."),
                         color(TerminalOptions.BACKGROUND, "Background", "The background."),
                         color(TerminalOptions.EDGE, "Edge", "The edge, when Chroma Edge is off."),
                         color(TerminalOptions.TITLE, "Title", "The name of the terminal, when Show Name is on."),
@@ -315,8 +317,8 @@ public final class FeatureRegistry {
                                 .map(type -> extended(TerminalOptions.enabledKey(type), type.label, "Use the custom gui for " + type.label + "."))
                                 .toArray(MenuOption[]::new)),
                 section("Times", "How long your terminals take.",
-                        extended(TerminalOptions.TIMES, "Times in Chat", "Tell you in chat (only you see it) how long each terminal took, and your best time."),
-                        new Button(TerminalTimes::resetText, "Forget your best times, also the ones from the simulator.", TerminalTimes::pressReset)),
+                        extended(TerminalOptions.TIMES, "Announce Time", "Tell you in chat (only you see it) how long each terminal took, also in the simulator."),
+                        new Button(TerminalTimes::resetText, TerminalTimes::resetHelp, TerminalTimes::pressReset)),
                 new Button(() -> "Open Simulator", "Practice all six terminals without a dungeon. Also opens with /hael9 termsim.",
                         screen::openTerminalSimulator));
     }

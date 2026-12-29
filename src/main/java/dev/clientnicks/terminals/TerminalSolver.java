@@ -4,7 +4,6 @@ import dev.clientnicks.AddonOptions;
 import dev.clientnicks.VisualSettings;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.Arrays;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,9 +12,12 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.HashedStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -30,7 +32,6 @@ import net.minecraft.world.item.ItemStack;
 public final class TerminalSolver {
     public static final String FEATURE = "terminalSolver";
     private static final Pattern FORMATTING = Pattern.compile("§.");
-    private static final Pattern FINISHED = Pattern.compile("^(\\w{1,16}) activated a terminal! \\(\\d/\\d\\)$");
     // Terminals ignore which button is used, except that a right click turns a Rubix pane back.
     private static final int RIGHT_BUTTON = 1;
     private static final int MIDDLE_BUTTON = 2;
@@ -210,29 +211,29 @@ public final class TerminalSolver {
         return true;
     }
 
-    public static void onChat(Component message) {
-        if (message == null || !VisualSettings.get(FEATURE)) {
-            return;
+    /** Called on the client thread for every packet, before other mods can change or hide a line in chat. */
+    public static void onPacket(Packet<?> raw) {
+        if (raw instanceof ClientboundSystemChatPacket packet && !packet.overlay() && VisualSettings.get(FEATURE)) {
+            onChat(plain(packet.content()));
         }
-        String text = plain(message);
-        if (text.equals("The gate has been destroyed!") || text.equals("The Core entrance is opening!")) {
+    }
+
+    private static void onChat(String line) {
+        if (line.equals("The gate has been destroyed!") || line.equals("The Core entrance is opening!")) {
             // These come with the same sound as a click, which is silenced while a terminal is open.
             if (ServerClickSound.expected() && TerminalSound.CLICK.on()) {
                 ServerClickSound.playPling();
             }
             return;
         }
-        Matcher matcher = FINISHED.matcher(text);
+        LocalPlayer player = Minecraft.getInstance().player;
         ChestTerminal last = lastTerminal;
-        if (last == null || last.finished || !matcher.matches()
-                || !matcher.group(1).equals(Minecraft.getInstance().getUser().getName())) {
+        if (last == null || last.finished || player == null
+                || !line.startsWith(player.getGameProfile().name() + " activated a terminal!")) {
             return;
         }
         last.finished = true;
         TerminalSound.FINISH.play();
-        String line = TerminalTimes.finished(last.terminal.type, TerminalView.now() - last.terminal.openedAt, false);
-        if (AddonOptions.yes(TerminalOptions.TIMES)) {
-            TerminalTimes.tell(line);
-        }
+        TerminalTimes.finished(last.terminal.type, TerminalView.now() - last.terminal.openedAt, false);
     }
 }

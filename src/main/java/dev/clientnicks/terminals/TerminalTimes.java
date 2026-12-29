@@ -2,15 +2,16 @@ package dev.clientnicks.terminals;
 
 import dev.clientnicks.AddonOptions;
 import dev.clientnicks.Hael9Config;
+import dev.clientnicks.TextReplacer;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.StringJoiner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
-/** The best time for each terminal. Real terminals and simulated ones are kept apart. */
+/** Tells the player how long terminals took, and keeps the best time for each. Real and simulated ones are kept apart. */
 public final class TerminalTimes {
     private static final long RESET_CONFIRM_MS = 4000;
 
@@ -32,8 +33,14 @@ public final class TerminalTimes {
         }
     }
 
-    /** Takes in the time of a finished terminal. Returns a line about it, such as "Rubix solved in 2.31s (best 2.05s)". */
+    /**
+     * Takes in the time of a finished terminal, and tells it in chat when Announce Time is on. Returns a
+     * line that also has the best time, such as "Rubix solved in 2.31s (best 2.05s)".
+     */
     static String finished(TerminalType type, long millis, boolean simulated) {
+        if (AddonOptions.yes(TerminalOptions.TIMES)) {
+            tell(type.label + " Completed in " + seconds(millis) + "!");
+        }
         long best = best(type, simulated);
         boolean better = best == 0 || millis < best;
         if (better) {
@@ -48,14 +55,10 @@ public final class TerminalTimes {
         return String.format(Locale.ROOT, "%.2fs", millis / 1000.0);
     }
 
-    /** Shows the player a line in chat that nobody else sees. */
-    static void tell(String line) {
-        Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(
-                colored("[hael9] ", 0x4FD8E0).append(colored(line, 0xFFFFFF)));
-    }
-
-    private static MutableComponent colored(String text, int rgb) {
-        return Component.literal(text).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb)));
+    /** Shows the player a line in chat that nobody else sees, after a polychromatic [hael9]. */
+    private static void tell(String line) {
+        Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(TextReplacer.chroma("[hael9]").append(
+                Component.literal(" " + line).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFFFFFF)))));
     }
 
     // ---- Reset button --------------------------------------------------------------------
@@ -67,6 +70,18 @@ public final class TerminalTimes {
     /** The text of the reset button in the /hael9 menu. */
     public static String resetText() {
         return confirming() ? "Click to Confirm" : "Reset Best Times";
+    }
+
+    /** The reset button's tooltip. It has the best times of real terminals; the simulator's menu shows its own. */
+    public static String resetHelp() {
+        StringJoiner times = new StringJoiner(", ", "Your best times: ", ". ").setEmptyValue("");
+        for (TerminalType type : TerminalType.values()) {
+            long millis = best(type, false);
+            if (millis > 0) {
+                times.add(type.label + " " + seconds(millis));
+            }
+        }
+        return times + "Click twice to forget all best times, also the simulator's.";
     }
 
     /** Clears every best time when pressed twice in a row. */
