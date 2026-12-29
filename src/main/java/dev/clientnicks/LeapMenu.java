@@ -387,7 +387,14 @@ public final class LeapMenu {
         // The edge is an animated rainbow with Chroma Edge, otherwise grey turning cyan on hover.
         boolean chroma = AddonOptions.yes(CHROMA_EDGE);
         int color = boxColor();
-        MenuCard.Look look = new MenuCard.Look(MenuCard.surface(color), color,
+        int surface = MenuCard.surface(color);
+        if (AddonOptions.yes("leapUniform")) {
+            // Without a header and footer the body fills the whole button, and lights up as a whole too.
+            color = surface;
+            bodyTop = py0;
+            bodyBottom = py1;
+        }
+        MenuCard.Look look = new MenuCard.Look(surface, color,
                 MenuCard.edge(chroma, PixelShapes.blend(OUTLINE, MenuCard.ACCENT, hover)), chroma);
         PixelShapes.begin(g, scale);
         try {
