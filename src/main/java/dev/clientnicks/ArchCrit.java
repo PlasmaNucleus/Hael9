@@ -1,6 +1,7 @@
 package dev.clientnicks;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.AABB;
 public final class ArchCrit {
     public static final String FEATURE = "archCrit";
     public static final String COLOR = "archCritColor";
-    private static final String PHASE = "archCritPhase";
+    public static final String PHASE = "archCritPhase";
     static final String EMBLEM = "ᛤ";
 
     private static final String MAXOR_STARTED = "[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!";
@@ -68,13 +69,9 @@ public final class ArchCrit {
 
     // ---- Options -------------------------------------------------------------------------
 
-    public static String phaseLabel() {
-        return Choice.chosen().label;
-    }
-
-    public static void stepPhase(int step) {
-        Choice[] all = Choice.values();
-        AddonOptions.set(PHASE, all[Math.floorMod(Choice.chosen().ordinal() + step, all.length)].label);
+    /** The values of the Phase option. */
+    public static List<String> phases() {
+        return Arrays.stream(Choice.values()).map(choice -> choice.label).toList();
     }
 
     // ---- Phase ---------------------------------------------------------------------------

@@ -12,6 +12,7 @@ import dev.clientnicks.LeapMenu;
 import dev.clientnicks.LevelSettings;
 import dev.clientnicks.NickManager;
 import dev.clientnicks.RagAxe;
+import dev.clientnicks.RarityStyle;
 import dev.clientnicks.Hael9Keys;
 import dev.clientnicks.SlotBinding;
 import dev.clientnicks.VenomStacks;
@@ -177,8 +178,9 @@ public final class FeatureRegistry {
                                 () -> screen.openKeybindEditor("commandKeybinds"))),
                 MenuFeature.of("itemRarity", "Item Rarity", "Show item-rarity coloured backgrounds in inventory slots.",
                         flag("rarityHotbar", "Draw on Hotbar", "Include hotbar inventory slots"),
-                        flag("rarityStyleOutline", "Outline Style", "Outlined or filled rarity backgrounds"),
-                        new Stepper("Opacity", "Background opacity.",
+                        new Choice(RarityStyle.KEY, "Style", "How the rarity is drawn: a filled square, only its outline, both, "
+                                + "or a circle. Click to pick one.", RarityStyle.labels()),
+                        new Stepper("Opacity", "Background opacity. The outline of Filled Outline always stays solid.",
                                 () -> String.format(Locale.ROOT, "%.2f", VisualSettings.value("rarityOpacity", 0.45f)),
                                 d -> VisualSettings.setValue("rarityOpacity",
                                         clamp(round20(VisualSettings.value("rarityOpacity", 0.45f) + 0.05f * d), 0f, 1f)))),
@@ -248,8 +250,8 @@ public final class FeatureRegistry {
                 MenuFeature.of(VenomStacks.FEATURE, "Venom Stacks", "Shows a counter for Venomous stacks onto Storm."),
                 MenuFeature.of(ArchCrit.FEATURE, "Arch Crit",
                         "Highlights Wither Skeletons that are hit with TWAP when in Phase 1 and or 2 of the f7/m7 bossfight.",
-                        new Stepper("Phase", "When to highlight: in P1 (Maxor), P2 (Storm) or Both. Only works as Archer.",
-                                ArchCrit::phaseLabel, ArchCrit::stepPhase),
+                        new Choice(ArchCrit.PHASE, "Phase", "When to highlight: in P1 (Maxor), P2 (Storm) or Both. Only works as Archer. "
+                                + "Click to pick one.", ArchCrit.phases()),
                         color(ArchCrit.COLOR, "Color", "The boxes around the poisoned Wither Skeletons.")));
     }
 
