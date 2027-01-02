@@ -80,6 +80,7 @@ I am NOT hael9, I have his discord tag @hael9 and made this mod as a joke and as
 9. Inventory Search
 10. Time Changer
 11. Hide Health
+12. Skulls
 
 # FLOOR 7:
 

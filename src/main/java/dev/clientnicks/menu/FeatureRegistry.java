@@ -11,6 +11,7 @@ import dev.clientnicks.LbTimer;
 import dev.clientnicks.LeapMenu;
 import dev.clientnicks.LevelSettings;
 import dev.clientnicks.NickManager;
+import dev.clientnicks.OldSkulls;
 import dev.clientnicks.RagAxe;
 import dev.clientnicks.RarityStyle;
 import dev.clientnicks.Hael9Keys;
@@ -413,7 +414,10 @@ public final class FeatureRegistry {
                 MenuFeature.of("hideNametagHealth", "Hide Health", "Hide the health line under player names in third person",
                         extended("healthSelf", "Your Health", "Hide your health line."),
                         extended("healthOthers", "Other Players", "Hide health lines on other players."),
-                        extended("healthFirstPerson", "First Person", "Also hide selected health lines while in first person.")));
+                        extended("healthFirstPerson", "First Person", "Also hide selected health lines while in first person.")),
+                MenuFeature.of(OldSkulls.FEATURE, "Skulls", "Make skulls and player heads look like they did in 1.8.9.",
+                        extended(OldSkulls.SIZE, "Old Skull Size", "Makes the skulls in your inventory the size that they were in 1.8.9"),
+                        extended(OldSkulls.HOLD, "Old Skull Hold", "Makes you hold skulls the way you did in 1.8.9, at the size they had in your hand")));
     }
 
     /** A button that captures the key which leaps to one corner of the leap menu. */

@@ -83,7 +83,8 @@
     "ContainerGlyphMixin",
     "ContainerTextMixin",
     "ItemTooltipSizeMixin",
-    "EntityDataRefreshMixin"
+    "EntityDataRefreshMixin",
+    "OldSkullMixin"
   ],
   "injectors": {
     "defaultRequire": 1
